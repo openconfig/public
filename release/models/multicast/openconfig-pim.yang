@@ -369,22 +369,24 @@ module openconfig-pim {
       type enumeration {
         enum UNICAST {
           description
-            "RPF checks use the unicast routing table.";
+            "The unicast routing table.";
         }
         enum MULTICAST {
           description
-            "RPF checks use a multicast-specific RPF table, which
-             preserves native IGP paths independent of IGP shortcuts
-             or TE tunnels installed in the unicast table.";
+            "A multicast-specific RPF table, which preserves native IGP
+             paths independent of IGP shortcuts or TE tunnels installed
+             in the unicast table.";
         }
       }
       ordered-by user;
       description
         "Selects the routing tables used for multicast reverse path
          forwarding (RPF) checks and upstream join selection. The list
-         order determines the lookup precedence, meaning earlier tables
-         are searched first. If this leaf-list is not configured, the
-         implementation default applies.";
+         order determines the lookup precedence: tables are searched in
+         the order specified, and a subsequent table is consulted only
+         when no matching route is found in the preceding tables. If
+         this leaf-list is not configured, the implementation default
+         applies.";
     }
   }
 
