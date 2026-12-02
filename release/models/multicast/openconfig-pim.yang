@@ -29,9 +29,10 @@ module openconfig-pim {
 
   oc-ext:openconfig-version "0.5.0";
 
-  revision "2026-11-13" {
+  revision "2026-12-02" {
     description
-      "Add rpf-table to PIM global configuration.";
+      "Add rpf-tables to PIM global configuration, an ordered list
+      of routing tables used for the multicast RPF check.";
     reference "0.5.0";
   }
 
@@ -364,7 +365,7 @@ module openconfig-pim {
          PIM join states on the network-instance.";
     }
 
-    leaf rpf-table {
+    leaf-list rpf-tables {
       type enumeration {
         enum UNICAST {
           description
@@ -377,10 +378,13 @@ module openconfig-pim {
              or TE tunnels installed in the unicast table.";
         }
       }
+      ordered-by user;
       description
-        "Selects the routing table used for multicast reverse path
-         forwarding (RPF) checks and upstream join selection. If not
-         configured, the implementation default applies.";
+        "Selects the routing tables used for multicast reverse path
+         forwarding (RPF) checks and upstream join selection. The list
+         order determines the lookup precedence, meaning earlier tables
+         are searched first. If this leaf-list is not configured, the
+         implementation default applies.";
     }
   }
 
