@@ -33,10 +33,19 @@ module openconfig-nat {
     - Destination NAT (DNAT) for inbound traffic translation
     - Static and dynamic address/port mappings
     - Policy-based NAT using ACLs
+    - Twice NAT, translating the source and the destination of the
+      same flow by pairing a source and a destination static mapping
     - Active translation table showing current NAT entries
     - Multiple address families (IPv4/NAT44, IPv6/NAT66).";
 
-  oc-ext:openconfig-version "0.1.0";
+  oc-ext:openconfig-version "0.2.0";
+
+  revision "2026-12-02" {
+    description
+      "Add twice-nat-group to pair a source and a destination static
+      mapping (twice NAT).";
+    reference "0.2.0";
+  }
 
   revision "2025-07-15" {
     description
@@ -527,15 +536,17 @@ module openconfig-nat {
     leaf internal-address {
       type inet:ip-address;
       description
-        "Internal (source) IP address. Must match the address
-        family configured for the NAT instance.";
+        "IP address as seen on the internal side. For a DESTINATION
+        mapping, the address internal hosts use to reach the remote
+        host. Must match the address family of the NAT instance.";
     }
 
     leaf external-address {
       type inet:ip-address;
       description
-        "External (destination) IP address. Must match the address
-        family configured for the NAT instance.";
+        "IP address as seen on the external side. For a DESTINATION
+        mapping, the remote host's own address. Must match the
+        address family of the NAT instance.";
     }
 
     leaf internal-port {
@@ -578,6 +589,27 @@ module openconfig-nat {
         NAT mapping. When this threshold is reached, new translation
         requests using this mapping are dropped until the number of
         active translations falls below this limit.";
+    }
+
+    leaf twice-nat-group {
+      type uint32;
+      must "count(../../../mapping/config[twice-nat-group = " +
+           "current()]) = 2" {
+        description
+          "A twice NAT group has exactly two mappings.";
+      }
+      must "count(../../../mapping/config[twice-nat-group = " +
+           "current()][type = current()/../type]) = 1" {
+        description
+          "One mapping of a group is SOURCE, the other DESTINATION.";
+      }
+      description
+        "Identifies the twice NAT group this static mapping belongs
+        to. A group is two static mappings of the same NAT instance
+        with the same value, one of type SOURCE and one of type
+        DESTINATION. Together they translate both the source and the
+        destination of matching traffic; neither mapping is applied
+        on its own.";
     }
   }
 
