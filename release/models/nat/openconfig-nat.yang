@@ -593,13 +593,13 @@ module openconfig-nat {
 
     leaf twice-nat-group {
       type uint32;
-      must "count(../../../mapping/config[twice-nat-group = " +
-           "current()]) = 2" {
+      must "../../../mapping/config[twice-nat-group = current()]" +
+           "[name != current()/../name]" {
         description
-          "A twice NAT group has exactly two mappings.";
+          "A twice NAT group has two mappings.";
       }
-      must "count(../../../mapping/config[twice-nat-group = " +
-           "current()][type = current()/../type]) = 1" {
+      must "not(../../../mapping/config[twice-nat-group = current()]" +
+           "[name != current()/../name][type = current()/../type])" {
         description
           "One mapping of a group is SOURCE, the other DESTINATION.";
       }
