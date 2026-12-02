@@ -107,16 +107,23 @@ module openconfig-system-containers {
         }
         enum ALWAYS_ENABLED {
           description
-            "The service is enabled and cannot be disabled.";
+            "The service is enabled, and its state is fixed by the
+            device software and cannot be changed.";
         }
         enum ALWAYS_DISABLED {
           description
-            "The service is disabled and cannot be enabled.";
+            "The service is disabled, and its state is fixed by the
+            device software and cannot be changed.";
         }
       }
       description
-        "The configured administrative state of the service this
-        container belongs to.";
+        "The administrative state of the system service that this
+        container runs, as set in the service configuration of the
+        device. This model reports that configuration; it does not
+        configure it. The state of the container itself is reported
+        by oper-status. Together they tell an intended stop
+        (DISABLED and EXITED) from a fault (ENABLED and EXITED or
+        NOT_PRESENT).";
     }
 
     leaf oper-status {
@@ -135,9 +142,9 @@ module openconfig-system-containers {
         }
         enum NOT_PRESENT {
           description
-            "The container is expected to run according to the
-            configuration of the device, for example because its
-            feature is enabled, but it does not exist.";
+            "The service of this container is enabled (admin-status
+            is ENABLED or ALWAYS_ENABLED), and no container exists for
+            it.";
         }
       }
       description
@@ -148,26 +155,30 @@ module openconfig-system-containers {
       type enumeration {
         enum ENABLED {
           description
-            "The container is restarted automatically when it fails.";
+            "The service is restarted when a critical process in the
+            container fails.";
         }
         enum DISABLED {
           description
-            "The container is not restarted automatically when it
-            fails.";
+            "The container keeps running when a critical process in
+            it fails.";
         }
         enum ALWAYS_ENABLED {
           description
-            "Automatic restart is enabled and cannot be disabled.";
+            "Automatic restart is enabled, and the setting is fixed by
+            the device software and cannot be changed.";
         }
       }
       description
-        "Whether the container is restarted automatically when it
-        fails.";
+        "Whether the device restarts the service of this container
+        when a critical process in the container fails. This is a
+        device setting, separate from the restart policy of the
+        container runtime.";
     }
 
     leaf application-status {
       type enumeration {
-        enum OK {
+        enum HEALTHY {
           description
             "The application is running and, where the application
             reports readiness, it is ready.";
@@ -180,18 +191,20 @@ module openconfig-system-containers {
           description
             "The application is stopping.";
         }
-        enum DOWN {
+        enum UNHEALTHY {
           description
             "The application is not running, has failed, or is not
             ready.";
         }
       }
       description
-        "The status of the application that runs in the container, as
-        reported by the health monitoring of the device. It describes
-        the application inside the container and can differ from
-        oper-status; for example, the container can be RUNNING while
-        its application is STARTING.";
+        "The health of the application that runs in the container, as
+        determined by the device from its health monitoring of the
+        service in the container or from the health check of the
+        container runtime. It is reported only when the device has
+        such a status. It can differ from oper-status; for example,
+        the container can be RUNNING while its application is
+        STARTING.";
     }
 
     leaf application-failure-reason {
@@ -254,9 +267,11 @@ module openconfig-system-containers {
         }
       }
       description
-        "The reason for the last stop of the container. It is not
-        reported if the container has not stopped since the system
-        booted.";
+        "The reason for the last stop of the container. The device
+        determines it from the stop request and exit events that it
+        observes while the container runs, because the container
+        state after the stop does not record it. It is not reported
+        if the container has not stopped since the system booted.";
     }
 
     leaf last-exit-code {
