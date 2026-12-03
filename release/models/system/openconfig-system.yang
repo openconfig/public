@@ -16,6 +16,7 @@ module openconfig-system {
   import openconfig-snmp { prefix oc-snmp; }
   import openconfig-system-logging { prefix oc-log; }
   import openconfig-system-terminal { prefix oc-sys-term; }
+  import openconfig-system-tls { prefix oc-sys-tls; }
   import openconfig-procmon { prefix oc-proc; }
   import openconfig-platform { prefix oc-platform; }
   import openconfig-alarms { prefix oc-alarms; }
@@ -49,7 +50,13 @@ module openconfig-system {
     Section 4.c of the IETF Trust's Legal Provisions Relating
     to IETF Documents (http://trustee.ietf.org/license-info).";
 
-  oc-ext:openconfig-version "3.3.0";
+  oc-ext:openconfig-version "3.4.0";
+
+  revision "2026-12-03" {
+    description
+      "Add system-wide TLS profiles via openconfig-system-tls.";
+    reference "3.4.0";
+  }
 
   revision "2026-07-20" {
     description
@@ -1424,6 +1431,7 @@ module openconfig-system {
       uses oc-license:license-top;
       uses oc-sys-term:system-ssh-server-top;
       uses oc-sys-term:system-telnet-server-top;
+      uses oc-sys-tls:system-tls-profiles-top;
       uses system-clock-top;
       uses system-cpu-top;
       uses system-dns-top;
