@@ -43,7 +43,10 @@ module openconfig-nat {
   revision "2026-12-02" {
     description
       "Add twice-nat-group to pair a source and a destination static
-      mapping (twice NAT).";
+      mapping (twice NAT). Define static mapping types by the side
+      the translated host is on, so port forwarding is a SOURCE
+      mapping. Add remote host addresses and ports to translation
+      entries so twice NAT translations can be reported.";
     reference "0.2.0";
   }
 
@@ -63,15 +66,13 @@ module openconfig-nat {
   identity SOURCE {
     base NAT_TYPE;
     description
-      "Source NAT - translates source addresses/ports of outbound
-      traffic.";
+      "Source NAT - translates source addresses/ports.";
   }
 
   identity DESTINATION {
     base NAT_TYPE;
     description
-      "Destination NAT - translates destination addresses/ports
-      of inbound traffic.";
+      "Destination NAT - translates destination addresses/ports.";
   }
 
   identity ADDRESS_FAMILY {
@@ -184,7 +185,10 @@ module openconfig-nat {
         base NAT_TYPE;
       }
       description
-        "Type of NAT translation to be performed.";
+        "Type of NAT translation to be performed. A static mapping's
+        own type takes precedence for that mapping, so an instance
+        can hold static mappings of both types (for example, a
+        twice NAT group).";
     }
 
     leaf address-family {
@@ -530,22 +534,27 @@ module openconfig-nat {
         base NAT_TYPE;
       }
       description
-        "Type of static NAT: source or destination.";
+        "Which host this static mapping translates. SOURCE: the
+        host is on the internal side; internal-address is its own
+        address and external-address is the address external hosts
+        use to reach it. Port forwarding to an internal server is a
+        SOURCE mapping with ports. DESTINATION: the host is on the
+        external side; external-address is its own address and
+        internal-address is the address internal hosts use to reach
+        it.";
     }
 
     leaf internal-address {
       type inet:ip-address;
       description
-        "IP address as seen on the internal side. For a DESTINATION
-        mapping, the address internal hosts use to reach the remote
-        host. Must match the address family of the NAT instance.";
+        "IP address as seen on the internal side. Must match the
+        address family of the NAT instance.";
     }
 
     leaf external-address {
       type inet:ip-address;
       description
-        "IP address as seen on the external side. For a DESTINATION
-        mapping, the remote host's own address. Must match the
+        "IP address as seen on the external side. Must match the
         address family of the NAT instance.";
     }
 
@@ -598,18 +607,25 @@ module openconfig-nat {
         description
           "A twice NAT group has two mappings.";
       }
-      must "not(../../../mapping/config[twice-nat-group = current()]" +
+      must "not(../../../mapping/config" +
+           "[twice-nat-group = current()]" +
            "[name != current()/../name][type = current()/../type])" {
         description
           "One mapping of a group is SOURCE, the other DESTINATION.";
+      }
+      must "../type" {
+        description
+          "A mapping in a twice NAT group sets its type.";
       }
       description
         "Identifies the twice NAT group this static mapping belongs
         to. A group is two static mappings of the same NAT instance
         with the same value, one of type SOURCE and one of type
-        DESTINATION. Together they translate both the source and the
-        destination of matching traffic; neither mapping is applied
-        on its own.";
+        DESTINATION. Traffic matches the group when its source
+        matches the SOURCE mapping and its destination matches the
+        DESTINATION mapping; both are then translated. Neither
+        mapping is applied on its own. If omitted, the mapping is
+        not part of a group and is applied on its own.";
     }
   }
 
@@ -668,25 +684,59 @@ module openconfig-nat {
     leaf internal-address {
       type inet:ip-address;
       description
-        "Internal (private) IP address being translated.";
+        "Address of the host on the internal side, as seen on the
+        internal side.";
     }
 
     leaf internal-port {
       type inet:port-number;
       description
-        "Internal port number being translated.";
+        "Port of the host on the internal side, as seen on the
+        internal side.";
     }
 
     leaf external-address {
       type inet:ip-address;
       description
-        "External (public) IP address used for translation.";
+        "Address of the host on the internal side, as seen on the
+        external side. Differs from internal-address when a SOURCE
+        mapping or pool translated it.";
     }
 
     leaf external-port {
       type inet:port-number;
       description
-        "External port number used for translation.";
+        "Port of the host on the internal side, as seen on the
+        external side.";
+    }
+
+    leaf remote-internal-address {
+      type inet:ip-address;
+      description
+        "Address of the host on the external side, as seen on the
+        internal side. Differs from remote-external-address when a
+        DESTINATION mapping translated it.";
+    }
+
+    leaf remote-internal-port {
+      type inet:port-number;
+      description
+        "Port of the host on the external side, as seen on the
+        internal side.";
+    }
+
+    leaf remote-external-address {
+      type inet:ip-address;
+      description
+        "Address of the host on the external side, as seen on the
+        external side.";
+    }
+
+    leaf remote-external-port {
+      type inet:port-number;
+      description
+        "Port of the host on the external side, as seen on the
+        external side.";
     }
 
     leaf protocol {
@@ -726,7 +776,8 @@ module openconfig-nat {
       type string;
       description
         "Name of the static NAT mapping that created this translation,
-        if applicable.";
+        if applicable. For a twice NAT translation, the SOURCE
+        mapping of the group.";
     }
 
     container counters {
