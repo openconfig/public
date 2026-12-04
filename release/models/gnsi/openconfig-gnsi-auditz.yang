@@ -10,7 +10,6 @@ module openconfig-gnsi-auditz {
   import openconfig-system-grpc { prefix oc-sys-grpc; }
   import openconfig-types { prefix oc-types; }
   import openconfig-yang-types { prefix oc-yang; }
-  import openconfig-gnsi { prefix oc-gnsi; }
 
   organization
     "OpenConfig Working Group";
@@ -82,47 +81,83 @@ module openconfig-gnsi-auditz {
   }
 
   // gNSI.auditz gRPC server client statistics.
-  grouping client-counters {
+  grouping auditz-grpc-server-counters {
     description
-      "A collection of counters collected by the gNSI.auditz module
-      while servicing EventSubscribe gRPC clients.";
+      "Counters collected by the gNSI.auditz module while servicing
+      EventSubscribe gRPC clients.";
 
-    container state {
+    leaf history-istruncated {
+      type oc-yang:counter64;
       description
-        "Operational state relating to gNSI.auditz gRPC server
-        counters.";
+        "The total number of times an EventRequest resulted in an
+        EventResponse being marked with history-istruncated due to
+        ring-buffer wrap-around or backpressure shedding.";
+    }
 
-      container counters {
+    leaf event-requests {
+      type oc-yang:counter64;
+      description
+        "The total number of EventRequest messages received.";
+    }
+
+    leaf event-responses {
+      type oc-yang:counter64;
+      description
+        "The total number of EventResponse messages streamed to
+        collectors.";
+    }
+  }
+
+  grouping auditz-grpc-server-state {
+    description
+      "Operational state relating to gNSI.auditz gRPC server
+      counters.";
+
+    container counters {
+      description
+        "Counters collected by the gNSI.auditz module per gRPC
+        server.";
+
+      uses auditz-grpc-server-counters;
+    }
+  }
+
+  grouping auditz-grpc-server-top {
+    description
+      "Top-level grouping for gNSI.auditz counters per gRPC server.";
+
+    container auditz {
+      config false;
+      description
+        "Counters collected by the gNSI.auditz module per gRPC
+        server.";
+
+      container state {
         description
-          "Counters collected by the gNSI.auditz module per gRPC
-          server.";
+          "Operational state relating to gNSI.auditz gRPC server
+          counters.";
 
-        leaf history-istruncated {
-          type oc-yang:counter64;
-          description
-            "The total number of times an EventRequest resulted in an
-            EventResponse being marked with history-istruncated due to
-            ring-buffer wrap-around or backpressure shedding.";
-        }
-
-        leaf event-requests {
-          type oc-yang:counter64;
-          description
-            "The total number of EventRequest messages received.";
-        }
-
-        leaf event-responses {
-          type oc-yang:counter64;
-          description
-            "The total number of EventResponse messages streamed to
-            collectors.";
-        }
+        uses auditz-grpc-server-state;
       }
     }
   }
 
   // gNSI.auditz per-component producer state and counters.
-  grouping agent-state {
+  grouping auditz-agent-counters {
+    description
+      "Aggregate counters for the gNSI.auditz collector on a platform
+      component.";
+
+    leaf dropped-events {
+      type oc-yang:counter64;
+      description
+        "The total number of runtime events dropped due to
+        ring-buffer capacity limits or supervisor CPU/memory
+        guardrails.";
+    }
+  }
+
+  grouping auditz-agent-state {
     description
       "Operational state of a gNSI.auditz runtime security collector
       instance running on a platform component.";
@@ -162,21 +197,6 @@ module openconfig-gnsi-auditz {
         USERSPACE_SHIM).";
     }
 
-    leaf rss-memory-kb {
-      type uint32;
-      units "kilobytes";
-      description
-        "Current resident set size (RSS) memory usage of the
-        gNSI.auditz collector in kilobytes.";
-    }
-
-    leaf cpu-utilization-pct {
-      type oc-types:percentage;
-      description
-        "Current CPU utilization percentage of the gNSI.auditz
-        collector.";
-    }
-
     leaf last-heartbeat-time {
       type oc-types:timeticks64;
       units "nanoseconds";
@@ -191,20 +211,47 @@ module openconfig-gnsi-auditz {
         "Aggregate counters for the gNSI.auditz collector on this
         component.";
 
-      leaf dropped-events {
-        type oc-yang:counter64;
-        description
-          "The total number of runtime events dropped due to
-          ring-buffer capacity limits or supervisor CPU/memory
-          guardrails.";
-      }
+      uses auditz-agent-counters;
     }
   }
 
-  grouping source-events {
+  grouping auditz-source-event-counters {
     description
-      "Per-category counters for gNSI.auditz runtime event production
-      on a platform component.";
+      "Counters for gNSI.auditz event production for an event
+      category.";
+
+    leaf events {
+      type oc-yang:counter64;
+      description
+        "The total number of runtime events produced for this
+        category.";
+    }
+  }
+
+  grouping auditz-source-event-state {
+    description
+      "Operational state for gNSI.auditz event production per
+      category.";
+
+    leaf category {
+      type event-category;
+      description
+        "Runtime security event category.";
+    }
+
+    container counters {
+      description
+        "Counters for gNSI.auditz event production for this
+        category.";
+
+      uses auditz-source-event-counters;
+    }
+  }
+
+  grouping auditz-source-events-top {
+    description
+      "Top-level grouping for per-category gNSI.auditz runtime event
+      production counters on a platform component.";
 
     container source-events {
       description
@@ -230,33 +277,16 @@ module openconfig-gnsi-auditz {
             "Operational state for gNSI.auditz event production per
             category.";
 
-          leaf category {
-            type event-category;
-            description
-              "Runtime security event category.";
-          }
-
-          container counters {
-            description
-              "Counters for gNSI.auditz event production for this
-              category.";
-
-            leaf events {
-              type oc-yang:counter64;
-              description
-                "The total number of runtime events produced for this
-                category.";
-            }
-          }
+          uses auditz-source-event-state;
         }
       }
     }
   }
 
-  grouping auditz-agents {
+  grouping auditz-agents-top {
     description
-      "Per-component gNSI.auditz runtime security collector state and
-      per-category event counters.";
+      "Top-level grouping for per-component gNSI.auditz runtime
+      security collector state and per-category event counters.";
 
     container agents {
       description
@@ -284,30 +314,17 @@ module openconfig-gnsi-auditz {
             "Operational state of the gNSI.auditz runtime security
             collector on this platform component.";
 
-          uses agent-state;
+          uses auditz-agent-state;
         }
 
-        uses source-events;
+        uses auditz-source-events-top;
       }
     }
   }
 
-  grouping grpc-server-auditz-counters {
+  grouping auditz-system-top {
     description
-      "Top-level container for gNSI.auditz counters per gRPC server.";
-
-    container auditz {
-      config false;
-      description
-        "Counters collected by the gNSI.auditz module per gRPC
-        server.";
-      uses client-counters;
-    }
-  }
-
-  grouping system-auditz-state {
-    description
-      "Top-level container for per-component gNSI.auditz operational
+      "Top-level grouping for per-component gNSI.auditz operational
       state and producer counters.";
 
     container auditz {
@@ -315,29 +332,25 @@ module openconfig-gnsi-auditz {
       description
         "Per-component operational state and counters for gNSI.auditz
         runtime security collectors.";
-      uses auditz-agents;
+
+      uses auditz-agents-top;
     }
   }
 
   // Augments section.
   augment "/oc-sys:system/oc-sys-grpc:grpc-servers/" +
           "oc-sys-grpc:grpc-server" {
-    when "oc-sys-grpc:config[contains(oc-sys-grpc:services, " +
-         "'oc-gnsi:GNSI')]/oc-sys-grpc:enable = 'true'";
     description
       "Counters collected by the gNSI.auditz module per gRPC server.";
 
-    uses grpc-server-auditz-counters;
+    uses auditz-grpc-server-top;
   }
 
   augment "/oc-sys:system" {
-    when "oc-sys-grpc:grpc-servers/oc-sys-grpc:grpc-server" +
-         "/oc-sys-grpc:config[contains(oc-sys-grpc:services, " +
-         "'oc-gnsi:GNSI')]/oc-sys-grpc:enable = 'true'";
     description
       "System-level operational state and counters for the gNSI.auditz
       runtime security collector.";
 
-    uses system-auditz-state;
+    uses auditz-system-top;
   }
 }
