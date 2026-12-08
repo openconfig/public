@@ -1,0 +1,105 @@
+module openconfig-system-tls {
+
+  yang-version "1";
+
+  // namespace
+  namespace "http://openconfig.net/yang/system/tls";
+
+  prefix "oc-sys-tls";
+
+  // import some basic types
+  import openconfig-extensions { prefix oc-ext; }
+
+  // meta
+  organization "OpenConfig working group";
+
+  contact
+    "OpenConfig working group
+    www.openconfig.net";
+
+  description
+    "This module defines configuration and operational state data
+    for system-wide TLS profiles that can be referenced by network
+    device services such as gRPC servers.";
+
+  oc-ext:openconfig-version "0.1.0";
+
+  revision "2026-12-03" {
+    description
+      "Initial revision.";
+    reference "0.1.0";
+  }
+
+  // OpenConfig specific extensions for module metadata.
+  oc-ext:regexp-posix;
+  oc-ext:catalog-organization "openconfig";
+  oc-ext:origin "openconfig";
+
+  // grouping statements
+
+  grouping system-tls-profile-config {
+    description
+      "Configuration parameters for a system TLS profile.";
+
+    leaf name {
+      type string;
+      description
+        "Unique name identifying the TLS profile. This name may
+        correspond to an SSL/TLS profile provisioned via a
+        certificate management service such as gNSI certz.";
+    }
+
+    leaf authenticate-client {
+      type boolean;
+      description
+        "When set to true, mutual TLS (mTLS) client certificate
+        verification is enforced for services referencing this
+        TLS profile. The client must present a certificate
+        validated against the trusted certificate authority.";
+    }
+  }
+
+  grouping system-tls-profile-state {
+    description
+      "Operational state parameters for a system TLS profile.";
+  }
+
+  grouping system-tls-profiles-top {
+    description
+      "Top-level grouping for system-wide TLS profiles.";
+
+    container tls-profiles {
+      description
+        "Enclosing container for the list of TLS profiles.";
+
+      list tls-profile {
+        key "name";
+        description
+          "List of TLS profiles configured on the system that may
+          be referenced by system services such as gRPC servers.";
+
+        leaf name {
+          type leafref {
+            path "../config/name";
+          }
+          description
+            "Reference to the TLS profile name list key.";
+        }
+
+        container config {
+          description
+            "Configuration parameters for a TLS profile.";
+          uses system-tls-profile-config;
+        }
+
+        container state {
+          config false;
+          description
+            "Operational state parameters for a TLS profile.";
+          uses system-tls-profile-config;
+          uses system-tls-profile-state;
+        }
+      }
+    }
+  }
+}
