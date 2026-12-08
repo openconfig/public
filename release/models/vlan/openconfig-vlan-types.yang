@@ -25,8 +25,7 @@ module openconfig-vlan-types {
 
   revision "2026-10-05" {
     description
-      "Add RETAIN enum value to vlan-stack-action typedef and add ENCAP_OPER_STATUS
-      identity for subinterface VLAN encapsulation operational status.";
+      "Add PRESERVE enum value to vlan-stack-action typedef";
     reference "3.4.0";
   }
 
@@ -298,7 +297,7 @@ module openconfig-vlan-types {
         description
           "Swap the VLAN at the top of the VLAN stack.";
       }
-      enum RETAIN {
+      enum PRESERVE {
         description
           "Pass the packet through without modifying the VLAN stack.";
       }
@@ -308,33 +307,5 @@ module openconfig-vlan-types {
       "Operations that can be performed on a VLAN stack.";
   }
 
-  identity ENCAP_OPER_STATUS {
-    description
-      "Base identity for the operational status of a subinterface VLAN
-      encapsulation. Implementations and vendors may derive additional
-      values from this base identity.";
-  }
-
-  identity ACTIVE {
-    base ENCAP_OPER_STATUS;
-    description
-      "The subinterface encapsulation is valid, conflict-free, and successfully
-      programmed in hardware; traffic can use the mapping.";
-  }
-
-  identity INACTIVE {
-    base ENCAP_OPER_STATUS;
-    description
-      "The subinterface encapsulation is configured but not operational.
-      This is the generic non-operational state, commonly caused by a hardware
-      programming failure or unavailable resources.";
-  }
-
-  identity CONFLICT {
-    base ENCAP_OPER_STATUS;
-    description
-      "The subinterface encapsulation conflicts with another encapsulation
-      in the same conflict domain (under the same parent interface).";
-  }
 
 }
