@@ -21,7 +21,13 @@ module openconfig-vlan-types {
     "This module defines configuration and state variables for VLANs,
     in addition to VLAN parameters associated with interfaces";
 
-  oc-ext:openconfig-version "3.3.0";
+  oc-ext:openconfig-version "3.4.0";
+
+  revision "2026-10-05" {
+    description
+      "Add PRESERVE enum value to vlan-stack-action typedef";
+    reference "3.4.0";
+  }
 
   revision "2026-06-24" {
     description
@@ -290,6 +296,10 @@ module openconfig-vlan-types {
       enum SWAP {
         description
           "Swap the VLAN at the top of the VLAN stack.";
+      }
+      enum PRESERVE {
+        description
+          "Pass the packet through without modifying the VLAN stack.";
       }
       // TODO: add push-push, pop-pop, push-swap etc
     }
