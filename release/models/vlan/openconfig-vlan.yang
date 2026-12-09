@@ -26,7 +26,13 @@ module openconfig-vlan {
     "This module defines configuration and state variables for VLANs,
     in addition to VLAN parameters associated with interfaces";
 
-  oc-ext:openconfig-version "3.2.2";
+  oc-ext:openconfig-version "3.2.3";
+
+  revision "2026-12-09" {
+    description
+      "Make PRESERVE as the leaf default for vlan-stack-action leafs explicitly";
+    reference "3.2.3";
+  }
 
   revision "2023-02-07" {
     description
@@ -701,6 +707,7 @@ module openconfig-vlan {
         "The action to take on the VLAN stack of a packet. This is
          optionally used in conjunction with adjacent leaves to override
          the values of the action.";
+      default PRESERVE;
     }
 
     leaf vlan-id {
@@ -766,6 +773,7 @@ module openconfig-vlan {
         "The action to take on the VLAN stack of a packet. This is
          optionally used in conjunction with adjacent leaves to override
          the values of the action.";
+      default PRESERVE;
     }
     leaf vlan-id {
       type oc-vlan-types:vlan-id;
