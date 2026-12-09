@@ -42,7 +42,7 @@ module openconfig-system-icmp {
 
   oc-ext:openconfig-version "0.1.0";
 
-  revision "2026-11-23" {
+  revision "2026-12-08" {
     description
       "Initial revision.";
     reference "0.1.0";
@@ -439,8 +439,11 @@ module openconfig-system-icmp {
         only when at least one role encoded in that object class is
         listed.
 
-        When this leaf-list is not configured, the system includes
-        all applicable roles that it supports.";
+        When this leaf-list is empty or not configured, no Interface
+        Information Objects (Class-Num 2) or Extended Interface
+        Information Objects (Class-Num 7) are included, even when
+        enabled is set to true; unrelated RFC 4884 extension objects
+        are unaffected.";
     }
 
     leaf-list include-sub-objects {
