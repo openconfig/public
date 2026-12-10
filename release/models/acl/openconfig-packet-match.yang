@@ -31,7 +31,14 @@ module openconfig-packet-match {
     wildcard ('any') for that field.";
 
 
-  oc-ext:openconfig-version "2.4.0";
+  oc-ext:openconfig-version "2.5.0";
+
+  revision "2026-12-05" {
+    description
+      "Add type-set to icmpv4 and icmpv6 to match any of several
+      ICMP types.";
+    reference "2.5.0";
+  }
 
   revision "2026-05-11" {
     description
@@ -723,6 +730,24 @@ module openconfig-packet-match {
         "RFC 792: Internet Control Message Protocol";
     }
 
+    leaf-list type-set {
+      type identityref {
+        base oc-icmpv4-types:TYPE;
+      }
+      must "not(../type)" {
+        description
+          "The 'type' and 'type-set' leaves are mutually exclusive.";
+      }
+      description
+        "A list of ICMPv4 types to be matched. An OR match is performed:
+        a packet must match one of the types in this list. If the list
+        is empty then any type matches unless 'type' is specified. If
+        'code' is specified, the packet must also match it; a code
+        matches only packets of the type it belongs to.";
+      reference
+        "RFC 792: Internet Control Message Protocol";
+    }
+
     leaf code {
       type identityref {
         base oc-icmpv4-types:CODE;
@@ -745,6 +770,26 @@ module openconfig-packet-match {
       }
       description
         "ICMPv6 type to be matched.";
+      reference
+        "RFC 4443: Internet Control Message Protocol (ICMPv6)
+                   for Internet Protocol Version 6 (IPv6)
+                   Specification.";
+    }
+
+    leaf-list type-set {
+      type identityref {
+        base oc-icmpv6-types:TYPE;
+      }
+      must "not(../type)" {
+        description
+          "The 'type' and 'type-set' leaves are mutually exclusive.";
+      }
+      description
+        "A list of ICMPv6 types to be matched. An OR match is performed:
+        a packet must match one of the types in this list. If the list
+        is empty then any type matches unless 'type' is specified. If
+        'code' is specified, the packet must also match it; a code
+        matches only packets of the type it belongs to.";
       reference
         "RFC 4443: Internet Control Message Protocol (ICMPv6)
                    for Internet Protocol Version 6 (IPv6)
