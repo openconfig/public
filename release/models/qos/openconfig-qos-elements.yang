@@ -36,7 +36,14 @@ submodule openconfig-qos-elements {
       packets for transmission, including policer and shaper
       functions";
 
-  oc-ext:openconfig-version "2.2.0";
+  oc-ext:openconfig-version "2.3.0";
+
+  revision "2026-12-15" {
+    description
+      "Add policer-profiles, with one-rate-two-color and
+      two-rate-three-color parameters, and policers.";
+    reference "2.3.0";
+  }
 
   revision "2026-04-30" {
     description
@@ -1372,6 +1379,265 @@ submodule openconfig-qos-elements {
             uses qos-scheduler-1r2c-top;
             uses qos-scheduler-2r3c-top;
           }
+        }
+      }
+    }
+  }
+
+  grouping qos-policer-1r2c-config {
+    description
+      "Configuration data for a one-rate, two-color policer.";
+
+    leaf cir {
+      type uint64;
+      units bps;
+      description
+        "Committed information rate for the single-rate token bucket
+        policer.  This value represents the rate at which tokens are
+        added to the bucket.";
+    }
+
+    leaf bc {
+      type uint32;
+      units bytes;
+      description
+        "Committed burst size for the single-rate token bucket policer.
+        This value represents the depth of the token bucket.";
+    }
+  }
+
+  grouping qos-policer-1r2c-top {
+    description
+      "Top-level grouping for a one-rate, two-color policer.";
+
+    container one-rate-two-color {
+      description
+        "Top-level container for a one-rate, two-color policer.  The
+        policer uses a single token bucket, filled at the committed
+        information rate (CIR) up to the committed burst size (Bc).  A
+        packet which receives tokens from the bucket is conforming, and
+        a packet which does not is exceeding.";
+
+      container config {
+        description
+          "Configuration data for a one-rate, two-color policer.";
+
+        uses qos-policer-1r2c-config;
+      }
+
+      container state {
+        config false;
+        description
+          "Operational state data for a one-rate, two-color policer.";
+
+        uses qos-policer-1r2c-config;
+      }
+
+      container conform-action {
+        description
+          "Actions applied to packets which conform to the CIR of the
+          one-rate, two-color policer.";
+
+        container config {
+          description
+            "Configuration parameters relating to conforming packets for
+            the one-rate, two-color policer.";
+
+          uses qos-common-remark-actions-config;
+        }
+
+        container state {
+          config false;
+          description
+            "Operational state parameters relating to conforming packets
+            for the one-rate, two-color policer.";
+
+          uses qos-common-remark-actions-config;
+        }
+      }
+
+      container exceed-action {
+        description
+          "Actions applied to packets which exceed the CIR of the
+          one-rate, two-color policer.";
+
+        container config {
+          description
+            "Configuration parameters relating to exceeding packets for
+            the one-rate, two-color policer.";
+
+          uses qos-common-remark-actions-config;
+          uses qos-common-scheduler-actions-config;
+        }
+
+        container state {
+          config false;
+          description
+            "Operational state parameters relating to exceeding packets
+            for the one-rate, two-color policer.";
+
+          uses qos-common-remark-actions-config;
+          uses qos-common-scheduler-actions-config;
+        }
+      }
+    }
+  }
+
+  grouping qos-policer-profile-config {
+    description
+      "Configuration parameters relating to a policer profile.";
+
+    leaf name {
+      type string;
+      description
+        "A unique name identifying the policer profile.";
+    }
+  }
+
+  grouping qos-policer-profile-top {
+    description
+      "Top-level grouping for policer profiles.";
+
+    container policer-profiles {
+      description
+        "Enclosing container for the list of policer profiles.";
+
+      list policer-profile {
+        key "name";
+
+        description
+          "A list of policer profiles.  A policer profile defines a set of
+          commonly reused policer parameters, such as the token bucket
+          rates, burst sizes and the actions applied to packets for each
+          color.  A policer profile configures either a one-rate, two-color
+          policer (one-rate-two-color) or a two-rate, three-color policer
+          (two-rate-three-color), not both.
+          A policer profile is a template and is not itself an
+          instance of a policer.  Policers are defined in
+          /qos/policers/policer and reference a policer profile.  Many
+          policers may reference the same policer profile.  Policer
+          instances are created per INTEGRATED_CIRCUIT component, or per
+          packet-processing core, as described in /qos/policers/policer.";
+
+        leaf name {
+          type leafref {
+            path "../config/name";
+          }
+          description
+            "Reference to the name of the policer profile.";
+        }
+
+        container config {
+          description
+            "Configuration parameters relating to the policer profile.";
+
+          uses qos-policer-profile-config;
+        }
+
+        container state {
+          config false;
+          description
+            "Operational state parameters relating to the policer
+            profile.";
+
+          uses qos-policer-profile-config;
+        }
+
+        uses qos-policer-1r2c-top;
+        uses qos-scheduler-2r3c-top;
+      }
+    }
+  }
+
+  grouping qos-policer-config {
+    description
+      "Configuration parameters relating to a policer.";
+
+    leaf name {
+      type string;
+      description
+        "A unique name identifying the policer.";
+    }
+
+    leaf policer-profile {
+      type leafref {
+        // we are at /qos/policers/policer/config/policer-profile
+        path "../../../../policer-profiles/policer-profile/config/name";
+      }
+      description
+        "Reference to the policer profile which defines the parameters
+        of this policer.  Each instance of this policer, as described in
+        /qos/policers/policer, uses the parameters of the referenced policer
+        profile.";
+    }
+  }
+
+  grouping qos-policer-top {
+    description
+      "Top-level grouping for policers.";
+
+    container policers {
+      description
+        "Enclosing container for the list of policers.";
+
+      list policer {
+        key "name";
+
+        description
+          "A list of policers.  Each entry is a named policer definition
+          whose parameters are defined by the referenced policer profile.
+          A policer is applied to traffic by referencing it from a context
+          which matches packets, for example a policy-forwarding rule
+          action.  A policer may be referenced by more than one rule and
+          by more than one policy.
+          The rate of a policer is enforced per INTEGRATED_CIRCUIT
+          component, not globally and not per interface.  For each
+          INTEGRATED_CIRCUIT which forwards traffic for an interface or
+          subinterface where a policy referencing the policer is applied,
+          the system creates one policer instance, such as a token bucket
+          in the forwarding hardware.
+          When a policer is applied to two or more interfaces on the same
+          INTEGRATED_CIRCUIT, the traffic of those interfaces shares the
+          same token bucket and is policed in aggregate, regardless of
+          which rules or policies reference the policer.  When the
+          interfaces are on separate INTEGRATED_CIRCUIT components, each
+          INTEGRATED_CIRCUIT uses a separate token bucket, and each
+          enforces the full rates and burst sizes of the referenced policer
+          profile.
+          Some INTEGRATED_CIRCUIT components contain more than one
+          packet-processing core, and each core keeps its own policer state.
+          On such an INTEGRATED_CIRCUIT, the system creates one policer
+          instance per core, and the rules above apply per core rather than
+          per INTEGRATED_CIRCUIT: interfaces served by the same core share a
+          token bucket, and interfaces served by separate cores use separate
+          token buckets.
+          For example, when a policer is applied to an aggregate interface
+          whose member interfaces are served by N separate
+          INTEGRATED_CIRCUIT components or cores, N token buckets are used,
+          and the total traffic permitted on the aggregate interface may be
+          up to N times the rates of the referenced policer profile.";
+
+        leaf name {
+          type leafref {
+            path "../config/name";
+          }
+          description
+            "Reference to the name of the policer.";
+        }
+
+        container config {
+          description
+            "Configuration parameters relating to the policer.";
+
+          uses qos-policer-config;
+        }
+
+        container state {
+          config false;
+          description
+            "Operational state parameters relating to the policer.";
+
+          uses qos-policer-config;
         }
       }
     }
