@@ -27,7 +27,13 @@ submodule openconfig-bgp-global {
     "This sub-module contains groupings that are specific to the
     global context of the OpenConfig BGP module";
 
-  oc-ext:openconfig-version "9.12.0";
+  oc-ext:openconfig-version "9.13.0";
+
+  revision "2026-12-14" {
+    description
+      "Add schema for AIGP increment upon zero IGP metric.";
+    reference "9.13.0";
+  }
 
   revision "2026-10-26" {
     description
@@ -555,7 +561,13 @@ submodule openconfig-bgp-global {
     }
 
     uses bgp-common-global-group-use-multiple-paths;
-    uses bgp-common-route-selection-options;
+    uses bgp-common-route-selection-options {
+      augment "route-selection-options" {
+        description
+          "Add global-specific route selection options.";
+        uses bgp-aigp-increment-when-zero-igp-metric;
+      }
+    }
 
     container afi-safis {
       description
