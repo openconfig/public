@@ -23,9 +23,16 @@ module openconfig-system-grpc {
     to be included in the list.";
 
 
-  oc-ext:openconfig-version "1.1.0";
+  oc-ext:openconfig-version "1.2.0";
   oc-ext:catalog-organization "openconfig";
   oc-ext:origin "openconfig";
+
+  revision "2026-12-03" {
+    description
+      "Add support for TLS profile references, keepalive settings,
+      and max concurrent streams configuration on gRPC servers.";
+    reference "1.2.0";
+  }
 
   revision "2024-05-29" {
     description
@@ -104,6 +111,8 @@ module openconfig-system-grpc {
             "Operational state relating to the gRPC service.";
           uses grpc-server-config;
         }
+        uses grpc-server-tls-top;
+        uses grpc-server-keepalive-top;
         uses connections-top;
       }
     }
@@ -184,6 +193,15 @@ module openconfig-system-grpc {
         https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-authentication.md#credentials-and-authentication.";
     }
 
+    leaf max-concurrent-streams {
+      type uint32 {
+        range "1..max";
+      }
+      description
+        "Maximum number of concurrent streams permitted per gRPC
+        session or connection.";
+    }
+
     leaf-list listen-addresses {
       type union {
         type oc-inet:ip-address;
@@ -205,6 +223,121 @@ module openconfig-system-grpc {
       description
         "The network instance within which the gRPC server is listening.
         When unspecified, the DEFAULT_INSTANCE should be used.";
+    }
+  }
+
+  grouping grpc-server-tls-config {
+    description
+      "Configuration parameters relating to TLS on a gRPC server.";
+
+    leaf tls-profile {
+      type leafref {
+        path "/oc-sys:system/oc-sys:tls-profiles/" +
+             "oc-sys:tls-profile/oc-sys:config/oc-sys:name";
+      }
+      description
+        "Reference to a system-wide TLS profile defined under
+        /system/tls-profiles to be used by this gRPC server.";
+    }
+  }
+
+  grouping grpc-server-tls-state {
+    description
+      "Operational state parameters relating to TLS on a gRPC
+      server.";
+  }
+
+  grouping grpc-server-tls-top {
+    description
+      "Structural grouping for gRPC server TLS parameters.";
+
+    container tls {
+      description
+        "TLS configuration and operational state parameters for the
+        gRPC server.";
+
+      container config {
+        description
+          "Configuration parameters relating to TLS for the gRPC
+          server.";
+        uses grpc-server-tls-config;
+      }
+
+      container state {
+        config false;
+        description
+          "Operational state parameters relating to TLS for the gRPC
+          server.";
+        uses grpc-server-tls-config;
+        uses grpc-server-tls-state;
+      }
+    }
+  }
+
+  grouping grpc-server-keepalive-config {
+    description
+      "Configuration parameters relating to gRPC server keepalive.";
+
+    leaf interval {
+      type uint32 {
+        range "0..max";
+      }
+      units "seconds";
+      description
+        "Interval in seconds at which the server will send keepalive
+        PING frames to the client to verify connection health when no
+        activity is detected. If set to 0, server keepalive pings are
+        disabled.";
+    }
+
+    leaf min-interval {
+      type uint32 {
+        range "1..max";
+      }
+      units "seconds";
+      description
+        "Minimum interval in seconds that the server permits between
+        client keepalive PING frames. If a client sends PING frames
+        more frequently than this interval, the server will send a
+        GOAWAY frame with 'too_many_pings' and close the connection.";
+    }
+
+    leaf timeout {
+      type uint32 {
+        range "1..max";
+      }
+      units "seconds";
+      must "not(../interval) or . < ../interval" {
+        error-message
+          "Keepalive timeout must be less than the keepalive
+          interval.";
+      }
+      description
+        "Time in seconds the server waits for a keepalive PING
+        response before closing the connection.";
+    }
+  }
+
+  grouping grpc-server-keepalive-top {
+    description
+      "Structural grouping for gRPC keepalive parameters.";
+
+    container keepalive {
+      description
+        "Parameters for gRPC keepalive probes and rate limits.";
+
+      container config {
+        description
+          "Configuration parameters for gRPC keepalive.";
+        uses grpc-server-keepalive-config;
+      }
+
+      container state {
+        config false;
+        description
+          "Operational state parameters for gRPC keepalive.";
+        uses grpc-server-keepalive-config;
+      }
     }
   }
 
