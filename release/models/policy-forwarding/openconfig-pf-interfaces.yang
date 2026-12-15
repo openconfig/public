@@ -19,7 +19,13 @@ submodule openconfig-pf-interfaces {
     "This submodule contains groupings related to the association
     between interfaces and policy forwarding rules.";
 
-  oc-ext:openconfig-version "1.3.0";
+  oc-ext:openconfig-version "1.4.0";
+
+  revision "2026-12-15" {
+    description
+      "Add apply-nh-policer-policy to policy-forwarding interfaces.";
+    reference "1.4.0";
+  }
 
   revision "2026-11-03" {
     description
@@ -208,6 +214,31 @@ submodule openconfig-pf-interfaces {
         applied. These policies should be applied following quality of
         service classification, and ACL actions if such entities are
         referenced by the corresponding interface.";
+    }
+
+    leaf apply-nh-policer-policy {
+      type leafref {
+        // We are at /network-instances/network-instance/
+        // policy-forwarding/interfaces/interface/config/
+        // apply-nh-policer-policy
+        path "../../../../policies/policy/config/policy-id";
+      }
+      description
+        "A policy which polices packets received on the interface
+        according to the next hop that they are forwarded to.  The
+        referenced policy MUST be of the type MATCH_ACTION_POLICY.  Its
+        rules match only on the next-hop policy-tag
+        (rules/rule/next-hop/config/policy-tag), and their actions are
+        limited to policer and count.
+
+        This policy may be applied to the same interface as the policy
+        referenced by apply-forwarding-policy.  Each packet is checked
+        against both policies: matching a rule in one policy does not
+        exempt the packet from the other.  When both policies police a
+        packet, the packet is dropped if either policer drops it, and the
+        policy-counters of both policies count the packet with its final
+        color: a packet dropped by either policer is not counted as
+        conforming by either policy.";
     }
 
     leaf apply-vrf-selection-policy {
