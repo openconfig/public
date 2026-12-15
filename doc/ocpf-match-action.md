@@ -65,6 +65,10 @@ mixing of ACL, QOS and OCPF MATCH-ACTION on a single interface, the
 introduced.  When set, the implementation should reject configuration of other
 OCPF types, ACL or QOS classifier on a given interface.
 
+The one exception is a policy applied with `apply-nh-policer-policy`, which may
+be applied to the same interface as a `MATCH_ACTION_POLICY` applied with
+`apply-forwarding-policy`. See section 3.3.
+
 ### 3.1. policy-forwarding tree additions
 
 The following tree summarizes the leaves to be added to the model.  This fake
@@ -144,6 +148,36 @@ user-counters subtree is introduced.
 +    |  |     +--rw name?           string
 +    |  |     +--rw counters
 +    |  |        +--rw count?       oc-yang:counter64
+```
+
+### 3.3. Next-hop policer policies
+
+`policy-forwarding/interfaces/interface/config/apply-nh-policer-policy`
+applies a second `MATCH_ACTION_POLICY` to an interface, alongside the policy
+applied with `apply-forwarding-policy`. It polices packets by the next hop they
+are forwarded to, which is known only after the forwarding lookup, so it is
+evaluated separately from the interface's other match/action rules.
+
+* The rules of the policy match only on `next-hop/config/policy-tag`, the
+  `policy-tag` of the AFT next hop that the packet is forwarded to.
+* The actions of those rules are limited to `policer` and `count`.
+* Each packet is checked against both policies. Matching a rule in one policy
+  does not exempt the packet from the other.
+* When both policies police a packet, the packet is dropped if either policer
+  drops it. The policy-counters of both policies count the packet with its
+  final color, so a packet dropped by either policer is not counted as
+  conforming by either policy.
+
+```diff
+ module: openconfig-network-instance
+   +--rw network-instances
+      +--rw network-instance* [name]
+         +--rw policy-forwarding
+            +--rw interfaces
+               +--rw interface* [interface-id]
+                  +--rw config
+                     +--rw apply-forwarding-policy?   -> ../../../../policies/policy/config/policy-id
++                    +--rw apply-nh-policer-policy?   -> ../../../../policies/policy/config/policy-id
 ```
 
 ## 4. Multiple Rules and Actions
