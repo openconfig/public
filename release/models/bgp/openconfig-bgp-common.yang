@@ -24,7 +24,13 @@ submodule openconfig-bgp-common {
     may be application to a subset of global, peer-group or neighbor
     contexts.";
 
-  oc-ext:openconfig-version "9.12.0";
+  oc-ext:openconfig-version "9.13.0";
+
+  revision "2026-12-14" {
+    description
+      "Add schema for AIGP increment upon zero IGP metric.";
+    reference "9.13.0";
+  }
 
   revision "2026-10-26" {
     description
@@ -1002,6 +1008,69 @@ submodule openconfig-bgp-common {
         original/earlier versions of IETF draft.";
       type boolean;
       default false;
+    }
+  }
+
+  grouping bgp-aigp-increment-when-zero-igp-metric-config {
+    description
+      "Configuration parameters for an automatic increment of AIGP metric
+       when IGP metric of the next hop equals zero";
+    leaf aigp-increment {
+      type oc-bgp-types:bgp-aigp-metric {
+        range "1..max";
+      }
+      default 1;
+      description
+        "AIGP metric value to be used as increment for `action`.
+         When `action` is set to `NO_ACTION`, this value will be ignored.";
+    }
+    leaf action {
+      type enumeration{
+        enum "NO_ACTION" {
+          description
+            "Take no action using the value of leaf `aigp-increment`.
+             When this is specified, the value of `aigp-increment` will be ignored.";
+        }
+        enum "INCREMENT_AIGP" {
+          description
+            "Increment the AIGP metric of BGP routes whose next hops have IGP metrics
+             equal to zero. AIGP metric is used for best path selection and outbound
+             route advertisement.";
+        }
+        enum "INCREMENT_AIGP_ADVERTISE_ONLY" {
+          description
+            "Increment the AIGP metric of BGP routes whose next hops have IGP metrics
+             equal to zero. This will only affect outbound route advertisement,
+             and the AIGP metric increment will not influence best path selection.";
+        }
+      }
+      default "INCREMENT_AIGP_ADVERTISE_ONLY";
+      description
+        "Specifies which action to take on the value specified by leaf `aigp-increment`.";
+    }
+  }
+
+  grouping bgp-aigp-increment-when-zero-igp-metric {
+    description
+      "Structural grouping used to include AIGP increment on zero IGP metric
+       configuration and state.";
+    container igp-metric-zero {
+      description
+        "Configuration parameters and state information for automatic increment
+         of AIGP metric when IGP metric of the next hop equals zero";
+      container config {
+        description
+          "Configuration parameters for automatic increment of AIGP metric when
+           IGP metric of the next hop equals zero";
+        uses bgp-aigp-increment-when-zero-igp-metric-config;
+      }
+      container state {
+        description
+          "State information for automatic increment of AIGP metric when
+           IGP metric of the next hop equals zero feature";
+        config false;
+        uses bgp-aigp-increment-when-zero-igp-metric-config;
+      }
     }
   }
 
