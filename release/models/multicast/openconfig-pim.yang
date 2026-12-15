@@ -27,7 +27,14 @@ module openconfig-pim {
   description
     "An OpenConfig model for Protocol Independent Multicast (PIM) that supports IPv4 address family.";
 
-  oc-ext:openconfig-version "0.4.4";
+  oc-ext:openconfig-version "0.5.0";
+
+  revision "2026-12-02" {
+    description
+      "Add rpf-tables to PIM global configuration, an ordered list
+      of routing tables used for the multicast RPF check.";
+    reference "0.5.0";
+  }
 
   revision "2024-12-06" {
     description
@@ -356,6 +363,30 @@ module openconfig-pim {
       description
          "Limit the number of accepted (S, G) and (*, G)
          PIM join states on the network-instance.";
+    }
+
+    leaf-list rpf-tables {
+      type enumeration {
+        enum UNICAST {
+          description
+            "The unicast routing table.";
+        }
+        enum MULTICAST {
+          description
+            "A multicast-specific RPF table, which preserves native IGP
+             paths independent of IGP shortcuts or TE tunnels installed
+             in the unicast table.";
+        }
+      }
+      ordered-by user;
+      description
+        "Selects the routing tables used for multicast reverse path
+         forwarding (RPF) checks and upstream join selection. The list
+         order determines the lookup precedence: tables are searched in
+         the order specified, and a subsequent table is consulted only
+         when no matching route is found in the preceding tables. If
+         this leaf-list is not configured, the implementation default
+         applies.";
     }
   }
 
