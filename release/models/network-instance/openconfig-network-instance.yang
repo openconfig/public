@@ -1476,9 +1476,12 @@ module openconfig-network-instance {
         which on-box applications open sockets to send and receive
         traffic in this network instance, for example a Linux network
         namespace. The name is implementation-specific. Systems should
-        populate this leaf even if the name matches or can be derived
-        from the network instance name. The leaf is absent if the system
-        does not use a separate namespace for this network instance.";
+        populate this leaf whenever such a namespace exists,
+        irrespective of container usage and even if the name matches or
+        can be derived from the network instance name. Presence of this
+        leaf does not imply live packet delivery on a standby
+        controller. The leaf is absent if the system does not use a
+        separate namespace for this network instance.";
       oc-ext:telemetry-on-change;
     }
 
@@ -1492,9 +1495,11 @@ module openconfig-network-instance {
         host-stack-namespace, or within the default namespace if
         host-stack-namespace is absent. The name is
         implementation-specific. Systems should populate this leaf
-        even if the name matches or can be derived from the network
-        instance name. The leaf is absent if the system does not use a
-        separate routing instance for this network instance.";
+        whenever such a routing instance exists, irrespective of
+        container usage and even if the name matches or can be derived
+        from the network instance name. The leaf is absent if the
+        system does not use a separate routing instance for this
+        network instance.";
       oc-ext:telemetry-on-change;
     }
   }

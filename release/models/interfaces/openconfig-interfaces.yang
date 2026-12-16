@@ -795,13 +795,18 @@ module openconfig-interfaces {
       type string;
       description
         "Name of the underlying host networking stack device through
-        which on-box applications send and receive this interface's
-        traffic, for example a Linux kernel network device. A
+        which on-box applications send and receive locally originated
+        or terminated traffic associated with this interface, for
+        example a Linux kernel network device. Hardware-forwarded
+        transit traffic does not necessarily traverse this device. A
         subinterface may share its parent interface's device, for
         example subinterface 0. The device name is
         implementation-specific. Systems should populate this leaf
-        even if the device name matches or can be derived from the
-        interface name. The leaf is absent if no such device exists.";
+        whenever such a device exists, irrespective of container usage
+        and even if the device name matches or can be derived from the
+        interface name. Presence of this leaf does not imply live
+        packet delivery on a standby controller. The leaf is absent if
+        no such device exists.";
       oc-ext:telemetry-on-change;
     }
   }
