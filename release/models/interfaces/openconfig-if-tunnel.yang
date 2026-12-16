@@ -9,6 +9,7 @@ module openconfig-if-tunnel {
   import openconfig-extensions { prefix oc-ext; }
   import openconfig-inet-types { prefix oc-inet; }
   import openconfig-if-ip { prefix oc-ip; }
+  import openconfig-network-instance { prefix oc-ni; }
 
   organization
     "OpenConfig working group";
@@ -22,7 +23,15 @@ module openconfig-if-tunnel {
     model to configure tunnel interfaces on a network
     device.";
 
-  oc-ext:openconfig-version "0.1.1";
+  oc-ext:openconfig-version "1.0.0";
+
+  revision "2026-12-16" {
+    description
+      "Add tunnel encapsulation mode, DSCP, underlay network-instance,
+      and UDP encapsulation port configuration parameters and IPSEC usecases
+      having tunnel mode and transport mode with an UDP tunnel interface.";
+    reference "1.0.0";
+  }
 
   revision "2018-11-21" {
     description
@@ -40,6 +49,41 @@ module openconfig-if-tunnel {
   oc-ext:regexp-posix;
   oc-ext:catalog-organization "openconfig";
   oc-ext:origin "openconfig";
+
+  // identity statements
+
+  identity TUNNEL_ENCAP_MODE {
+    description
+      "Base identity for the encapsulation mode used by a tunnel
+      interface.";
+  }
+
+  identity IP {
+    base TUNNEL_ENCAP_MODE;
+    description
+      "IP-in-IP tunnel encapsulation (IPv4 or IPv6 payload
+      encapsulated directly in an outer IPv4 or IPv6 header).";
+    reference
+      "RFC 2003: IP Encapsulation within IP
+      RFC 2473: Generic Packet Tunneling in IPv6 Specification";
+  }
+
+  identity GRE {
+    base TUNNEL_ENCAP_MODE;
+    description
+      "Generic Routing Encapsulation (GRE) tunnel.";
+    reference
+      "RFC 2784: Generic Routing Encapsulation (GRE)";
+  }
+
+  identity UDP {
+    base TUNNEL_ENCAP_MODE;
+    description
+      "UDP tunnel encapsulation (e.g., UDP-encapsulated
+      payloads).";
+  }
+
+  // grouping statements
 
   grouping tunnel-top {
     description
@@ -101,6 +145,31 @@ module openconfig-if-tunnel {
         for the IP packets used for the tunnel transport.";
     }
 
+    leaf dscp {
+      type oc-inet:dscp;
+      description
+        "The Differentiated Services Code Point (DSCP) value to be
+        used in the outer IP header of encapsulated tunnel packets.";
+    }
+
+    leaf tunnel-intf-mode {
+      type identityref {
+        base TUNNEL_ENCAP_MODE;
+      }
+      description
+        "The encapsulation mode used by the tunnel interface (e.g.,
+        IP, GRE, or UDP).";
+    }
+
+    leaf underlay-network-instance {
+      type oc-ni:network-instance-ref;
+      description
+        "The underlay network-instance within which the tunnel
+        source and destination addresses are resolved and outer
+        encapsulated packets are routed. When omitted, the default
+        network-instance is used.";
+    }
+
     leaf gre-key {
       type uint32;
       description
@@ -109,6 +178,23 @@ module openconfig-if-tunnel {
         a tunnel.";
       reference
         "RFC2890: Key and Sequence Number Extensions to GRE";
+    }
+
+    leaf tunnel-intf-src-port {
+      type oc-inet:port-number;
+      description
+        "Source UDP port number to use for the outer UDP header when
+        the tunnel encapsulation mode is UDP. When unspecified, the
+        source UDP port may be derived from payload packet entropy.";
+    }
+
+    leaf tunnel-intf-dst-port {
+      type oc-inet:port-number;
+      default 6080;
+      description
+        "Destination UDP port number to use for the outer UDP header
+        when the tunnel encapsulation mode is UDP. Default value is
+        6080.";
     }
   }
 

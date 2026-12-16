@@ -20,7 +20,15 @@ module openconfig-security-types {
     "This module defines identities and types used with the OpenConfig
     security modules.";
 
-  oc-ext:openconfig-version "0.1.0";
+  oc-ext:openconfig-version "1.0.0";
+
+  revision 2026-12-16 {
+    description
+      "Add IKEv2 PRF algorithm, DPD action, NULL authentication,
+      and bidirectional connection role identities.";
+    reference
+      "1.0.0";
+  }
 
   revision 2025-12-10 {
     description
@@ -83,6 +91,11 @@ module openconfig-security-types {
     base CONNECTION_ROLE;
     description
       "This device only accepts incoming connection requests.";
+  }
+  identity BOTH {
+    base CONNECTION_ROLE;
+    description
+      "This device can both initiate and respond to connection requests.";
   }
 
   identity DH_GROUP {
@@ -159,6 +172,14 @@ module openconfig-security-types {
     description
       "Authentication using PKI certificates.";
   }
+  identity NULL_AUTH {
+    base IKE_AUTH_METHOD;
+    description
+      "Unauthenticated IKEv2 exchange using NULL authentication.";
+    reference
+      "RFC 7619: The NULL Authentication Method in the Internet Key
+      Exchange Protocol Version 2 (IKEv2)";
+  }
 
   identity IKE_VERSION {
     description
@@ -233,6 +254,85 @@ module openconfig-security-types {
     base TUNNEL_MODE;
     description
       "Generic Routing Encapsulation (GRE) tunnel encapsulation.";
+  }
+
+  identity IKE_PRF_ALGORITHM {
+    description
+      "Base identity for the Pseudo-Random Function (PRF) algorithm
+      used in IKEv2 key derivation.";
+    reference
+      "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)";
+  }
+  identity PRF_HMAC_SHA1 {
+    base IKE_PRF_ALGORITHM;
+    description
+      "HMAC-SHA1 Pseudo-Random Function.";
+    reference
+      "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)";
+  }
+  identity PRF_HMAC_SHA2_256 {
+    base IKE_PRF_ALGORITHM;
+    description
+      "HMAC-SHA2-256 Pseudo-Random Function.";
+    reference
+      "RFC 4868: Using HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512
+      with IPsec";
+  }
+  identity PRF_HMAC_SHA2_384 {
+    base IKE_PRF_ALGORITHM;
+    description
+      "HMAC-SHA2-384 Pseudo-Random Function.";
+    reference
+      "RFC 4868: Using HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512
+      with IPsec";
+  }
+  identity PRF_HMAC_SHA2_512 {
+    base IKE_PRF_ALGORITHM;
+    description
+      "HMAC-SHA2-512 Pseudo-Random Function.";
+    reference
+      "RFC 4868: Using HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512
+      with IPsec";
+  }
+  identity PRF_AES128_XCBC {
+    base IKE_PRF_ALGORITHM;
+    description
+      "AES-128-XCBC Pseudo-Random Function.";
+    reference
+      "RFC 4434: The AES-XCBC-PRF-128 Algorithm for the Internet Key
+      Exchange Protocol (IKE)";
+  }
+  identity PRF_AES128_CMAC {
+    base IKE_PRF_ALGORITHM;
+    description
+      "AES-128-CMAC Pseudo-Random Function.";
+    reference
+      "RFC 4615: The Advanced Encryption Standard-Cipher-based Message
+      Authentication Code-Pseudo-Random Function-128 (AES-CMAC-PRF-128)
+      Algorithm for the Internet Key Exchange Protocol (IKE)";
+  }
+
+  identity DPD_ACTION {
+    description
+      "Base identity for the action taken when IKEv2 Dead Peer Detection
+      (DPD) determines that a peer is unreachable.";
+  }
+  identity CLEAR {
+    base DPD_ACTION;
+    description
+      "Clear and tear down the IKE SA and associated Child SAs.";
+  }
+  identity HOLD {
+    base DPD_ACTION;
+    description
+      "Retain the IPsec policy and wait for matching traffic or peer
+      initiation to re-establish the SA.";
+  }
+  identity RESTART {
+    base DPD_ACTION;
+    description
+      "Tear down the existing SA and immediately attempt to
+      re-negotiate with the peer.";
   }
 // augment statements
 // rpc statements

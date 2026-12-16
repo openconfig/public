@@ -21,7 +21,15 @@ module openconfig-local-routing-network-instance {
     "This module adds leaves that relate to network-instances
      to the local routing subtree.";
 
-  oc-ext:openconfig-version "1.1.0";
+  oc-ext:openconfig-version "1.2.0";
+
+  revision "2026-12-16" {
+    description
+      "Clarify that next-network-instance may be combined with interface-ref
+      for cross-network-instance forwarding to an interface without a next-hop
+      IP address.";
+    reference "1.2.0";
+  }
 
   revision "2025-07-01" {
     description
@@ -59,8 +67,14 @@ module openconfig-local-routing-network-instance {
         in the 'BLUE' network-instance and the destination address matches this
         route, the destination address will be looked up again in the 'DEFAULT'
         network-instance to find the next-hop.
-        This leaf is mutually exclusive with 'next-hop', 'nh-network-instance'
-        leaves";
+
+        When combined with interface-ref (without an IP next-hop), the packet
+        is forwarded directly out the referenced interface residing in the
+        specified next-network-instance (for example, an unnumbered or
+        point-to-point tunnel interface in 'DEFAULT').
+
+        This leaf is mutually exclusive with 'next-hop' and
+        'nh-network-instance' leaves.";
 
       type leafref {
         path "/oc-ni:network-instances/oc-ni:network-instance/oc-ni:config/oc-ni:name";

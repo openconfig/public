@@ -13,8 +13,14 @@ module openconfig-security-ipsec {
   import openconfig-extensions {
     prefix oc-ext;
   }
-  import openconfig-network-instance {
-    prefix oc-ni;
+  import openconfig-inet-types {
+    prefix oc-inet;
+  }
+  import openconfig-keychain-types {
+    prefix oc-keychain-types;
+  }
+  import openconfig-packet-match-types {
+    prefix oc-pkt-match-types;
   }
   import openconfig-interfaces {
     prefix oc-if;
@@ -40,7 +46,17 @@ module openconfig-security-ipsec {
   description
     "This module defines configuration and operational state for IPSec.";
 
-  oc-ext:openconfig-version "0.2.0";
+  oc-ext:openconfig-version "1.0.0";
+
+  revision 2026-12-16 {
+    description
+      "Move IPsec configuration and operational state under global
+       /security/ipsec (removing network-instance augment) and add
+       IPsec proposals, traffic-selector policies, IPsec policies, and
+       IPsec profiles.";
+    reference
+      "1.0.0";
+  }
 
   revision 2026-10-15 {
     description
@@ -61,12 +77,9 @@ module openconfig-security-ipsec {
   oc-ext:catalog-organization "openconfig";
   oc-ext:origin "openconfig";
 
-  grouping security-ipsec-top {
+  grouping ipsec-connections-structural {
     description
-      "Top level container for IPSec.";
-    container ipsec {
-      description
-        "Container for ipsec";
+      "Operational state containers for IPv4 and IPv6 IPsec connections.";
       container ipv4 {
         description
           "Container for ipv4";
@@ -100,9 +113,9 @@ module openconfig-security-ipsec {
               }
 
               leaf profile-name {
-                // TODO this could be a leafref to a configured profile such as
-                // security/ipsec/profiles/profile/config/name
-                type string;
+                type leafref {
+                  path "../../../../../ipsec-profiles/ipsec-profile/name";
+                }
                 mandatory true;
                 description
                   "Reference to the configured IPsec profile name used by this connection.";
@@ -271,7 +284,7 @@ module openconfig-security-ipsec {
                     "Container for IKE security association state data.";
                   leaf initiator-spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:initiator-spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:initiator-spi";
                     }
                     mandatory true;
                     description
@@ -279,7 +292,7 @@ module openconfig-security-ipsec {
                   }
                   leaf responder-spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:responder-spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:responder-spi";
                     }
                     mandatory true;
                     description
@@ -287,7 +300,7 @@ module openconfig-security-ipsec {
                   }
                   leaf remote-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:remote-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:remote-address";
                     }
                     mandatory true;
                     description
@@ -295,7 +308,7 @@ module openconfig-security-ipsec {
                   }
                   leaf local-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:local-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:local-address";
                     }
                     mandatory true;
                     description
@@ -341,7 +354,7 @@ module openconfig-security-ipsec {
                     "Container for state of child-security-associations.";
                   leaf spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:spi";
                     }
                     mandatory true;
                     description
@@ -350,7 +363,7 @@ module openconfig-security-ipsec {
 
                   leaf destination-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:destination-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:destination-address";
                     }
                     mandatory true;
                     description
@@ -359,7 +372,7 @@ module openconfig-security-ipsec {
 
                   leaf protocol {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:protocol";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv4/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:protocol";
                     }
                     mandatory true;
                     description
@@ -405,9 +418,9 @@ module openconfig-security-ipsec {
               }
 
               leaf profile-name {
-                // TODO this could be a leafref to a configured profile such as
-                // security/ipsec/profiles/profile/config/name
-                type string;
+                type leafref {
+                  path "../../../../../ipsec-profiles/ipsec-profile/name";
+                }
                 mandatory true;
                 description
                   "Reference to the configured IPsec profile name used by this
@@ -577,7 +590,7 @@ module openconfig-security-ipsec {
                     "Container for IKE security association state data.";
                   leaf initiator-spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:initiator-spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:initiator-spi";
                     }
                     mandatory true;
                     description
@@ -585,7 +598,7 @@ module openconfig-security-ipsec {
                   }
                   leaf responder-spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:responder-spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:responder-spi";
                     }
                     mandatory true;
                     description
@@ -594,7 +607,7 @@ module openconfig-security-ipsec {
 
                   leaf remote-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:remote-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:remote-address";
                     }
                     mandatory true;
                     description
@@ -603,7 +616,7 @@ module openconfig-security-ipsec {
 
                   leaf local-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:local-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:ike-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:local-address";
                     }
                     mandatory true;
                     description
@@ -649,7 +662,7 @@ module openconfig-security-ipsec {
                     "State for child -security-association entries";
                   leaf spi {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:spi";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:spi";
                     }
                     mandatory true;
                     description
@@ -658,7 +671,7 @@ module openconfig-security-ipsec {
 
                   leaf destination-address {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:destination-address";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:destination-address";
                     }
                     mandatory true;
                     description
@@ -667,7 +680,7 @@ module openconfig-security-ipsec {
 
                   leaf protocol {
                     type leafref {
-                      path "../../../../../../../../oc-sec-ike:ike/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:protocol";
+                      path "../../../../../../../../oc-sec-ike:ikev2/oc-sec-ike:child-sa/oc-sec-ike:ipv6/oc-sec-ike:security-associations/oc-sec-ike:security-association/oc-sec-ike:protocol";
                     }
                     mandatory true;
                     description
@@ -679,13 +692,397 @@ module openconfig-security-ipsec {
           }
         }
       }
+  }
+
+  grouping ipsec-proposal-config {
+    description
+      "Configuration parameters for an IPsec cryptographic proposal.";
+
+    leaf name {
+      type string;
+      description
+        "Unique name identifying the IPsec proposal.";
+    }
+
+    leaf protocol {
+      type identityref {
+        base oc-sec-types:IPSEC_PROTOCOL;
+      }
+      description
+        "IPsec security protocol used for the proposal (e.g., ESP or AH).";
+    }
+
+    leaf encryption-algorithm {
+      type identityref {
+        base oc-keychain-types:CRYPTO_TYPE;
+      }
+      description
+        "Encryption algorithm used for the Child SA.";
+    }
+
+    leaf integrity-algorithm {
+      type identityref {
+        base oc-keychain-types:CRYPTO_TYPE;
+      }
+      description
+        "Integrity/hash algorithm used for the Child SA. Optional when
+         an AEAD encryption algorithm (e.g., AES-GCM) is used.";
+    }
+  }
+
+  grouping ipsec-traffic-selector-policy-config {
+    description
+      "Configuration parameters for a traffic-selector policy.";
+
+    leaf name {
+      type string;
+      description
+        "Unique name identifying the traffic-selector policy.";
+    }
+  }
+
+  grouping ipsec-traffic-selector-config {
+    description
+      "Configuration parameters for an individual IPsec traffic
+       selector entry.";
+
+    leaf id {
+      type uint32;
+      description
+        "Unique numeric identifier for the traffic selector entry.";
+    }
+
+    leaf protocol {
+      type oc-pkt-match-types:ip-protocol-type;
+      description
+        "IP protocol number (e.g., 17 for UDP, 47 for GRE) or protocol
+         identity matched by this traffic selector.";
+    }
+
+    leaf local-prefix {
+      type oc-inet:ip-prefix;
+      description
+        "Local IPv4 or IPv6 prefix matched by this traffic selector.";
+    }
+
+    leaf remote-prefix {
+      type oc-inet:ip-prefix;
+      description
+        "Remote IPv4 or IPv6 prefix matched by this traffic selector.";
+    }
+
+    leaf local-port {
+      type oc-pkt-match-types:port-num-range;
+      description
+        "Local transport port, port range, or ANY matched by this
+         traffic selector.";
+    }
+
+    leaf remote-port {
+      type oc-pkt-match-types:port-num-range;
+      description
+        "Remote transport port, port range, or ANY matched by this
+         traffic selector.";
+    }
+  }
+
+  grouping ipsec-policy-config {
+    description
+      "Configuration parameters for an IPsec Child SA policy.";
+
+    leaf name {
+      type string;
+      description
+        "Unique name identifying the IPsec policy.";
+    }
+
+    leaf ipsec-proposal {
+      type leafref {
+        path "../../../../proposals/proposal/name";
+      }
+      description
+        "Reference to the IPsec cryptographic proposal used by this
+         policy.";
+    }
+
+    leaf traffic-selector-policy {
+      type leafref {
+        path "../../../../traffic-selector-policies/" +
+             "traffic-selector-policy/name";
+      }
+      description
+        "Optional reference to a traffic-selector policy specifying the
+         traffic selectors negotiated for the Child SA. When omitted (in
+         either TUNNEL or TRANSPORT mode), an implicit any-to-any traffic
+         selector (::/0 <-> ::/0 or 0.0.0.0/0 <-> 0.0.0.0/0, all protocols,
+         all ports) is applied to the policy.";
+    }
+
+    leaf mode {
+      type identityref {
+        base oc-sec-types:IPSEC_MODE;
+      }
+      description
+        "IPsec encapsulation mode (TUNNEL or TRANSPORT).";
+    }
+
+    leaf pfs-group {
+      type identityref {
+        base oc-sec-types:DH_GROUP;
+      }
+      description
+        "Diffie-Hellman group used for Perfect Forward Secrecy (PFS)
+         during Child SA rekeying.";
+    }
+
+    leaf anti-replay-window {
+      type uint16;
+      description
+        "Size of the anti-replay window for the Child SA. A value of 0
+         disables anti-replay protection.";
+    }
+
+    leaf lifetime-seconds {
+      type uint64;
+      units "seconds";
+      description
+        "Time-based lifetime for the Child SA in seconds.";
+    }
+
+    leaf lifetime-packets {
+      type uint64;
+      description
+        "Packet-count lifetime for the Child SA.";
+    }
+
+    leaf lifetime-bytes {
+      type uint64;
+      units "bytes";
+      description
+        "Byte-count lifetime for the Child SA.";
+    }
+  }
+
+  grouping ipsec-profile-config {
+    description
+      "Configuration parameters for an IPsec profile that binds an IKEv2
+       policy and an IPsec policy for attachment to an interface.";
+
+    leaf name {
+      type string;
+      description
+        "Unique name identifying the IPsec profile.";
+    }
+
+    leaf ike-policy {
+      type leafref {
+        path "/oc-sec:security/oc-sec-ike:ikev2/oc-sec-ike:policies/" +
+             "oc-sec-ike:policy/oc-sec-ike:name";
+      }
+      description
+        "Reference to the IKEv2 policy used by this IPsec profile.";
+    }
+
+    leaf ipsec-policy {
+      type leafref {
+        path "../../../../ipsec-policies/ipsec-policy/name";
+      }
+      description
+        "Reference to the IPsec Child SA policy used by this IPsec
+         profile.";
+    }
+
+    leaf connection-role {
+      type identityref {
+        base oc-sec-types:CONNECTION_ROLE;
+      }
+      description
+        "Role of this device in establishing the IPsec connection
+         (INITIATOR, RESPONDER, or BOTH).";
+    }
+  }
+
+  grouping security-ipsec-top {
+    description
+      "Top-level grouping for global IPsec configuration and operational
+       state under /security.";
+
+    container ipsec {
+      description
+        "Top-level container for global IPsec proposals, traffic-selector
+         policies, IPsec policies, IPsec profiles, and connection
+         operational state.";
+
+      container proposals {
+        description
+          "Enclosing container for the list of IPsec proposals.";
+
+        list proposal {
+          key "name";
+          description
+            "List of configured IPsec cryptographic proposals.";
+
+          leaf name {
+            type leafref {
+              path "../config/name";
+            }
+            description
+              "Reference to the IPsec proposal name.";
+          }
+
+          container config {
+            description
+              "Configuration parameters for the IPsec proposal.";
+            uses ipsec-proposal-config;
+          }
+
+          container state {
+            config false;
+            description
+              "Operational state parameters for the IPsec proposal.";
+            uses ipsec-proposal-config;
+          }
+        }
+      }
+
+      container traffic-selector-policies {
+        description
+          "Enclosing container for the list of traffic-selector policies.";
+
+        list traffic-selector-policy {
+          key "name";
+          description
+            "List of configured traffic-selector policies.";
+
+          leaf name {
+            type leafref {
+              path "../config/name";
+            }
+            description
+              "Reference to the traffic-selector policy name.";
+          }
+
+          container config {
+            description
+              "Configuration parameters for the traffic-selector policy.";
+            uses ipsec-traffic-selector-policy-config;
+          }
+
+          container state {
+            config false;
+            description
+              "Operational state parameters for the traffic-selector
+               policy.";
+            uses ipsec-traffic-selector-policy-config;
+          }
+
+          container traffic-selectors {
+            description
+              "Enclosing container for the list of traffic selectors.";
+
+            list traffic-selector {
+              key "id";
+              description
+                "List of traffic selector entries in this policy.";
+
+              leaf id {
+                type leafref {
+                  path "../config/id";
+                }
+                description
+                  "Reference to the traffic selector entry identifier.";
+              }
+
+              container config {
+                description
+                  "Configuration parameters for the traffic selector.";
+                uses ipsec-traffic-selector-config;
+              }
+
+              container state {
+                config false;
+                description
+                  "Operational state parameters for the traffic selector.";
+                uses ipsec-traffic-selector-config;
+              }
+            }
+          }
+        }
+      }
+
+      container ipsec-policies {
+        description
+          "Enclosing container for the list of IPsec policies.";
+
+        list ipsec-policy {
+          key "name";
+          description
+            "List of configured IPsec Child SA policies.";
+
+          leaf name {
+            type leafref {
+              path "../config/name";
+            }
+            description
+              "Reference to the IPsec policy name.";
+          }
+
+          container config {
+            description
+              "Configuration parameters for the IPsec policy.";
+            uses ipsec-policy-config;
+          }
+
+          container state {
+            config false;
+            description
+              "Operational state parameters for the IPsec policy.";
+            uses ipsec-policy-config;
+          }
+        }
+      }
+
+      container ipsec-profiles {
+        description
+          "Enclosing container for the list of IPsec profiles.";
+
+        list ipsec-profile {
+          key "name";
+          description
+            "List of configured IPsec profiles.";
+
+          leaf name {
+            type leafref {
+              path "../config/name";
+            }
+            description
+              "Reference to the IPsec profile name.";
+          }
+
+          container config {
+            description
+              "Configuration parameters for the IPsec profile.";
+            uses ipsec-profile-config;
+          }
+
+          container state {
+            config false;
+            description
+              "Operational state parameters for the IPsec profile.";
+            uses ipsec-profile-config;
+          }
+        }
+      }
+
+      uses ipsec-connections-structural;
     }
   }
 
   // augment statements
-  augment "/oc-ni:network-instances/oc-ni:network-instance/oc-sec:security" {
+  augment "/oc-sec:security" {
     description
-      "Add security grouping to the network-instances tree.";
+      "Add global IPsec configuration and operational state to the
+       top-level security container.";
 
     uses security-ipsec-top;
   }

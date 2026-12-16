@@ -7,10 +7,6 @@ module openconfig-security {
     prefix oc-ext;
   }
 
-  import openconfig-network-instance {
-    prefix oc-ni;
-  }
-
   organization
     "OpenConfig working group";
 
@@ -26,6 +22,14 @@ module openconfig-security {
      a natural attachment point for implementations such as IPSec, IKE,
      and Certificates.";
 
+  revision 2026-12-16 {
+    description
+      "Move /security to top-level container instead of augmenting
+       network-instances.";
+    reference
+      "1.0.0";
+  }
+
   revision 2025-12-11 {
     description
       "Initial revision";
@@ -33,7 +37,7 @@ module openconfig-security {
       "0.1.0";
   }
 
-  oc-ext:openconfig-version "0.1.0";
+  oc-ext:openconfig-version "1.0.0";
 
   grouping security-top {
     description
@@ -46,11 +50,6 @@ module openconfig-security {
     }
   }
 
-  // augment statements
-  augment "/oc-ni:network-instances/oc-ni:network-instance" {
-    description
-      "Add security grouping to the network-instances tree.";
-
-    uses security-top;
-  }
+  // data definition statements
+  uses security-top;
 }
