@@ -22,7 +22,13 @@ module openconfig-spanning-tree-types {
     "This module defines types related to the
     spanning-tree protocol model.";
 
-  oc-ext:openconfig-version "0.4.1";
+  oc-ext:openconfig-version "0.5.0";
+
+  revision "2026-12-16" {
+    description
+      "Correct lower bound of port priority type range to 0.";
+    reference "0.5.0";
+  }
 
   revision "2021-06-16" {
     description
@@ -218,13 +224,16 @@ module openconfig-spanning-tree-types {
 
   typedef stp-port-priority-type {
     type uint8 {
-      range 1..240;
+      range 0..240;
     }
     description
-      "The manageable component of the Port Identifier,
-      also known as the Port Priority";
+      "The manageable component of the Port Identifier, also known
+      as the Port Priority.  Valid values are in the range 0 through
+      240, in steps of 16.";
     reference
-      "IEEE 802.1D 17.13.10 Port Identifier Priority";
+      "IEEE 802.1D 17.13.10 Port Identifier Priority
+      IEEE 802.1t clause 8.10.2, Table 8-4
+      RFC 4188 BRIDGE-MIB dot1dStpPortPriority";
   }
 
   typedef stp-guard-type {
