@@ -51,7 +51,14 @@ module openconfig-network-instance {
     virtual switch instance (VSI). Mixed Layer 2 and Layer 3
     instances are also supported.";
 
-  oc-ext:openconfig-version "4.9.0";
+  oc-ext:openconfig-version "4.10.0";
+
+  revision "2026-12-16" {
+    description
+      "Add next-network-instance, nh-network-instance, and next-hop-group
+      leaves to static-lsp lsp-next-hop config and state.";
+    reference "4.10.0";
+  }
 
   revision "2026-10-07" {
     description
@@ -1649,6 +1656,97 @@ module openconfig-network-instance {
     description
       "Add enable-aigp to BGP peer-group IPv6 unicast state";
     uses ni-bgp-afi-aigp-config;
+  }
+
+  grouping ni-static-lsp-network-instance-config {
+    description
+      "Grouping for network-instance resolution leaves on MPLS static LSP
+      egress next-hops.";
+
+    leaf next-network-instance {
+      type leafref {
+        path "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+             "oc-netinst:config/oc-netinst:name";
+      }
+      description
+        "Ingress label is POP and look up the inner
+        packet destination address in the routing table of the specified
+        network-instance. This leaf is mutually exclusive with ip-address
+        and nh-network-instance.";
+    }
+
+    leaf nh-network-instance {
+      type leafref {
+        path "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+             "oc-netinst:config/oc-netinst:name";
+      }
+      description
+        "Network-instance in which the IP address of the next-hop should be
+        looked up to find the egress interface. This attribute is only valid
+        when ip-address is configured. This leaf is mutually exclusive with
+        next-network-instance.";
+    }
+  }
+
+  grouping ni-static-lsp-next-hop-group-config {
+    description
+      "Grouping for static next-hop-group reference on MPLS static LSP
+      next-hops.";
+
+    leaf next-hop-group {
+      type leafref {
+        // We are at network-instance/mpls/lsps/static-lsps/static-lsp/{egress,transit}/lsp-next-hops/lsp-next-hop/{config,state}/next-hop-group
+        path "../../../../../../../../../static/next-hop-groups/" +
+             "next-hop-group/config/name";
+      }
+      description
+        "Reference to a statically configured next-hop-group in the same
+        network-instance to forward and optionally encapsulate packets
+        matching the static LSP (for example, swapping an incoming MPLS
+        label to an egress MPLS-over-UDP encapsulation stack in a single
+        forwarding pass). Mutually exclusive with ip-address, push-label,
+        next-network-instance, and nh-network-instance.";
+    }
+  }
+
+  augment "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+          "oc-netinst:mpls/oc-netinst:lsps/oc-netinst:static-lsps/" +
+          "oc-netinst:static-lsp/oc-netinst:egress/" +
+          "oc-netinst:lsp-next-hops/oc-netinst:lsp-next-hop/oc-netinst:config" {
+    description
+      "Add next-network-instance, nh-network-instance, and next-hop-group
+      to static-lsp egress lsp-next-hop config.";
+    uses ni-static-lsp-network-instance-config;
+    uses ni-static-lsp-next-hop-group-config;
+  }
+
+  augment "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+          "oc-netinst:mpls/oc-netinst:lsps/oc-netinst:static-lsps/" +
+          "oc-netinst:static-lsp/oc-netinst:egress/" +
+          "oc-netinst:lsp-next-hops/oc-netinst:lsp-next-hop/oc-netinst:state" {
+    description
+      "Add next-network-instance, nh-network-instance, and next-hop-group
+      to static-lsp egress lsp-next-hop state.";
+    uses ni-static-lsp-network-instance-config;
+    uses ni-static-lsp-next-hop-group-config;
+  }
+
+  augment "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+          "oc-netinst:mpls/oc-netinst:lsps/oc-netinst:static-lsps/" +
+          "oc-netinst:static-lsp/oc-netinst:transit/" +
+          "oc-netinst:lsp-next-hops/oc-netinst:lsp-next-hop/oc-netinst:config" {
+    description
+      "Add next-hop-group to static-lsp transit lsp-next-hop config.";
+    uses ni-static-lsp-next-hop-group-config;
+  }
+
+  augment "/oc-netinst:network-instances/oc-netinst:network-instance/" +
+          "oc-netinst:mpls/oc-netinst:lsps/oc-netinst:static-lsps/" +
+          "oc-netinst:static-lsp/oc-netinst:transit/" +
+          "oc-netinst:lsp-next-hops/oc-netinst:lsp-next-hop/oc-netinst:state" {
+    description
+      "Add next-hop-group to static-lsp transit lsp-next-hop state.";
+    uses ni-static-lsp-next-hop-group-config;
   }
 
   uses network-instance-top;

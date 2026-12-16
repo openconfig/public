@@ -13,8 +13,8 @@ module openconfig-security-ike {
     import openconfig-extensions {
         prefix oc-ext;
     }
-    import openconfig-network-instance {
-        prefix oc-ni;
+    import openconfig-keychain {
+        prefix oc-keychain;
     }
     import openconfig-keychain-types {
         prefix oc-keychain-types;
@@ -35,9 +35,19 @@ module openconfig-security-ike {
        netopenconfig@googlegroups.com";
 
     description
-      "This module defines configuration and operational state for IPSec.";
+      "This module defines configuration and operational state for IKEv2.";
 
-    oc-ext:openconfig-version "0.1.0";
+    oc-ext:openconfig-version "1.0.0";
+
+    revision 2026-12-16 {
+        description
+          "Move IKEv2 configuration and operational state under global
+           /security/ikev2 (removing network-instance augment) and add
+           IKEv2 proposals, policies, dead peer detection, and
+           authentication.";
+        reference
+          "1.0.0";
+    }
 
     revision 2025-12-03 {
         description
@@ -51,13 +61,10 @@ module openconfig-security-ike {
     oc-ext:catalog-organization "openconfig";
     oc-ext:origin "openconfig";
 
-    grouping security-ike-top {
+    grouping ikev2-sa-structural {
         description
-          "Top level grouping for IKE.";
-        container ike {
-            description
-              "Container for IKE.";
-            container ike-sa {
+          "Operational state containers for IKEv2 IKE and Child SAs.";
+        container ike-sa {
                 description
                   "Container for ike-sa";
                 container ipv4 {
@@ -696,15 +703,379 @@ module openconfig-security-ike {
                     }
                 }
             }
+    }
+
+    grouping ikev2-proposal-config {
+        description
+          "Configuration parameters for an IKEv2 cryptographic proposal.";
+
+        leaf name {
+            type string;
+            description
+              "Unique name identifying the IKEv2 proposal.";
+        }
+
+        leaf encryption-algorithm {
+            type identityref {
+                base oc-keychain-types:CRYPTO_TYPE;
+            }
+            description
+              "Encryption algorithm used for the IKEv2 SA.";
+        }
+
+        leaf integrity-algorithm {
+            type identityref {
+                base oc-keychain-types:CRYPTO_TYPE;
+            }
+            description
+              "Integrity/hash algorithm used for the IKEv2 SA. Optional
+               when an AEAD encryption algorithm (e.g., AES-GCM) is used.";
+        }
+
+        leaf prf-algorithm {
+            type identityref {
+                base oc-sec-types:IKE_PRF_ALGORITHM;
+            }
+            description
+              "Pseudo-Random Function (PRF) algorithm used for IKEv2 key
+               derivation.";
+        }
+
+        leaf dh-group {
+            type identityref {
+                base oc-sec-types:DH_GROUP;
+            }
+            description
+              "Diffie-Hellman group used for IKEv2 key exchange.";
+        }
+    }
+
+    grouping ikev2-policy-config {
+        description
+          "Configuration parameters for an IKEv2 policy.";
+
+        leaf name {
+            type string;
+            description
+              "Unique name identifying the IKEv2 policy.";
+        }
+
+        leaf ike-proposal {
+            type leafref {
+                path "../../../../proposals/proposal/name";
+            }
+            description
+              "Reference to the IKEv2 cryptographic proposal used by this
+               policy.";
+        }
+
+        leaf lifetime {
+            type uint32;
+            units "seconds";
+            description
+              "Configured lifetime of the IKEv2 SA in seconds.";
+        }
+
+        leaf local-id {
+            type string;
+            description
+              "Local peer identity presented during IKEv2 negotiation
+               (e.g., IP address or FQDN).";
+        }
+
+        leaf remote-id {
+            type string;
+            description
+              "Expected remote peer identity verified during IKEv2
+               negotiation (e.g., IP address or FQDN).";
+        }
+    }
+
+    grouping ikev2-dpd-config {
+        description
+          "Configuration parameters for IKEv2 Dead Peer Detection (DPD).";
+
+        leaf enabled {
+            type boolean;
+            description
+              "Enables or disables Dead Peer Detection for the IKEv2
+               policy.";
+        }
+
+        leaf interval {
+            type uint32;
+            units "seconds";
+            description
+              "Interval in seconds between DPD liveness probes.";
+        }
+
+        leaf timeout {
+            type uint32;
+            units "seconds";
+            description
+              "Time in seconds before an unresponsive peer is declared
+               dead.";
+        }
+
+        leaf action {
+            type identityref {
+                base oc-sec-types:DPD_ACTION;
+            }
+            description
+              "Action to take when DPD detects an unreachable peer.";
+        }
+    }
+
+    grouping ikev2-auth-config {
+        description
+          "Configuration parameters selecting the IKEv2 authentication
+           method.";
+
+        leaf auth-method {
+            type identityref {
+                base oc-sec-types:IKE_AUTH_METHOD;
+            }
+            description
+              "Authentication method used for the IKEv2 exchange.";
+        }
+    }
+
+    grouping ikev2-auth-psk-config {
+        description
+          "Pre-shared key (PSK) authentication parameters for IKEv2.";
+
+        leaf key-chain {
+            type oc-keychain:keychain-ref;
+            description
+              "Reference to a keychain containing the pre-shared key(s)
+               used for IKEv2 authentication.";
+        }
+    }
+
+    grouping ikev2-auth-x509-config {
+        description
+          "X.509 certificate authentication parameters for IKEv2.";
+
+        leaf certificate-profile {
+            type string;
+            description
+              "Name of the certificate profile used for local identity
+               authentication.";
+        }
+
+        leaf trust-anchor-ca {
+            type string;
+            description
+              "Name of the trusted Certificate Authority (CA) used to
+               verify the remote peer's certificate.";
+        }
+
+        leaf crl-verification {
+            type boolean;
+            description
+              "When set to true, verify peer certificates against a
+               Certificate Revocation List (CRL).";
+        }
+    }
+
+    grouping ikev2-auth-null-config {
+        description
+          "NULL authentication parameters for IKEv2.";
+
+        leaf enabled {
+            type boolean;
+            description
+              "When set to true, enables RFC 7619 NULL authentication.";
+        }
+    }
+
+    grouping security-ikev2-top {
+        description
+          "Top-level grouping for global IKEv2 configuration and
+           operational state.";
+
+        container ikev2 {
+            description
+              "Top-level container for global IKEv2 proposals and
+               policies.";
+
+            container proposals {
+                description
+                  "Enclosing container for the list of IKEv2 proposals.";
+
+                list proposal {
+                    key "name";
+                    description
+                      "List of configured IKEv2 cryptographic proposals.";
+
+                    leaf name {
+                        type leafref {
+                            path "../config/name";
+                        }
+                        description
+                          "Reference to the IKEv2 proposal name.";
+                    }
+
+                    container config {
+                        description
+                          "Configuration parameters for the IKEv2
+                           proposal.";
+                        uses ikev2-proposal-config;
+                    }
+
+                    container state {
+                        config false;
+                        description
+                          "Operational state parameters for the IKEv2
+                           proposal.";
+                        uses ikev2-proposal-config;
+                    }
+                }
+            }
+
+            container policies {
+                description
+                  "Enclosing container for the list of IKEv2 policies.";
+
+                list policy {
+                    key "name";
+                    description
+                      "List of configured IKEv2 policies.";
+
+                    leaf name {
+                        type leafref {
+                            path "../config/name";
+                        }
+                        description
+                          "Reference to the IKEv2 policy name.";
+                    }
+
+                    container config {
+                        description
+                          "Configuration parameters for the IKEv2 policy.";
+                        uses ikev2-policy-config;
+                    }
+
+                    container state {
+                        config false;
+                        description
+                          "Operational state parameters for the IKEv2
+                           policy.";
+                        uses ikev2-policy-config;
+                    }
+
+                    container dead-peer-detection {
+                        description
+                          "Dead Peer Detection (DPD) parameters for the
+                           IKEv2 policy.";
+
+                        container config {
+                            description
+                              "Configuration parameters for DPD.";
+                            uses ikev2-dpd-config;
+                        }
+
+                        container state {
+                            config false;
+                            description
+                              "Operational state parameters for DPD.";
+                            uses ikev2-dpd-config;
+                        }
+                    }
+
+                    container authentication {
+                        description
+                          "Authentication parameters for the IKEv2 policy.";
+
+                        container config {
+                            description
+                              "Configuration parameters selecting the IKEv2
+                               authentication method.";
+                            uses ikev2-auth-config;
+                        }
+
+                        container state {
+                            config false;
+                            description
+                              "Operational state parameters for IKEv2
+                               authentication.";
+                            uses ikev2-auth-config;
+                        }
+
+                        container psk {
+                            description
+                              "Pre-shared key authentication parameters.";
+
+                            container config {
+                                description
+                                  "Configuration parameters for PSK
+                                   authentication.";
+                                uses ikev2-auth-psk-config;
+                            }
+
+                            container state {
+                                config false;
+                                description
+                                  "Operational state parameters for PSK
+                                   authentication.";
+                                uses ikev2-auth-psk-config;
+                            }
+                        }
+
+                        container x509 {
+                            description
+                              "X.509 certificate authentication parameters.";
+
+                            container config {
+                                description
+                                  "Configuration parameters for X.509
+                                   authentication.";
+                                uses ikev2-auth-x509-config;
+                            }
+
+                            container state {
+                                config false;
+                                description
+                                  "Operational state parameters for X.509
+                                   authentication.";
+                                uses ikev2-auth-x509-config;
+                            }
+                        }
+
+                        container null-auth {
+                            description
+                              "RFC 7619 NULL authentication parameters.";
+
+                            container config {
+                                description
+                                  "Configuration parameters for NULL
+                                   authentication.";
+                                uses ikev2-auth-null-config;
+                            }
+
+                            container state {
+                                config false;
+                                description
+                                  "Operational state parameters for NULL
+                                   authentication.";
+                                uses ikev2-auth-null-config;
+                            }
+                        }
+                    }
+                }
+            }
+
+            uses ikev2-sa-structural;
         }
     }
 
     // augment statements
-    augment "/oc-ni:network-instances/oc-ni:network-instance/oc-sec:security" {
+    augment "/oc-sec:security" {
         description
-          "Add security grouping to the network-instances tree.";
+          "Add global IKEv2 configuration and operational state to the
+           top-level security container.";
 
-        uses security-ike-top;
+        uses security-ikev2-top;
     }
 // rpc statements
 // notification statements

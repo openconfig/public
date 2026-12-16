@@ -1,0 +1,91 @@
+module openconfig-if-ipsec {
+  yang-version "1";
+
+  namespace "http://openconfig.net/yang/interfaces/ipsec";
+
+  prefix "oc-if-ipsec";
+
+  import openconfig-interfaces { prefix oc-if; }
+  import openconfig-extensions { prefix oc-ext; }
+  import openconfig-security { prefix oc-sec; }
+  import openconfig-security-ipsec { prefix oc-sec-ipsec; }
+
+  organization
+    "OpenConfig working group";
+
+  contact
+    "OpenConfig working group
+    netopenconfig@googlegroups.com";
+
+  description
+    "This model adds extensions to the OpenConfig interfaces
+    model to associate IPsec configuration and operational state
+    with an interface.";
+
+  oc-ext:openconfig-version "1.0.0";
+
+  revision "2026-12-16" {
+    description
+      "Initial IPsec interface model.";
+    reference "1.0.0";
+  }
+
+  // OpenConfig specific extensions for module metadata.
+  oc-ext:regexp-posix;
+  oc-ext:catalog-organization "openconfig";
+  oc-ext:origin "openconfig";
+
+  // grouping statements
+
+  grouping ipsec-config {
+    description
+      "Configuration parameters relating to IPsec on an interface.";
+
+    leaf ipsec-profile {
+      type leafref {
+        path "/oc-sec:security/oc-sec-ipsec:ipsec/" +
+             "oc-sec-ipsec:ipsec-profiles/oc-sec-ipsec:ipsec-profile/" +
+             "oc-sec-ipsec:name";
+      }
+      description
+        "Reference to the configured IPsec profile applied to this
+        interface.";
+    }
+  }
+
+  grouping ipsec-top {
+    description
+      "Top-level grouping for IPsec parameters associated with an
+      interface.";
+
+    container ipsec {
+      description
+        "Configuration and operational state parameters for IPsec
+        applied to the interface.";
+
+      container config {
+        description
+          "Configuration parameters associated with IPsec on the
+          interface.";
+        uses ipsec-config;
+      }
+
+      container state {
+        config false;
+        description
+          "Operational state parameters associated with IPsec on the
+          interface.";
+        uses ipsec-config;
+      }
+    }
+  }
+
+  // augment statements
+
+  augment "/oc-if:interfaces/oc-if:interface" {
+    description
+      "Augment to add IPsec configuration and operational state to
+      interfaces.";
+    uses ipsec-top;
+  }
+}
