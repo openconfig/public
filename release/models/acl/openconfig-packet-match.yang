@@ -31,7 +31,21 @@ module openconfig-packet-match {
     wildcard ('any') for that field.";
 
 
-  oc-ext:openconfig-version "2.3.0";
+  oc-ext:openconfig-version "2.5.0";
+
+  revision "2026-11-22" {
+    description
+      "Add protocol-set leaf-list to match any of several IP protocols
+      in a single entry, mutually exclusive with protocol.";
+    reference "2.5.0";
+  }
+
+  revision "2026-05-11" {
+    description
+      "Deprecate source/destination flow-label definitions and replace
+      with single IPv6 flow-label leaf.";
+    reference "2.4.0";
+  }
 
   revision "2026-03-25" {
     description
@@ -302,6 +316,23 @@ module openconfig-packet-match {
         as its IP protocol number, or by a defined identity.";
     }
 
+    leaf-list protocol-set {
+      type oc-pkt-match-types:ip-protocol-type;
+      must "not(../protocol)" {
+        description
+          "The 'protocol' and 'protocol-set' leaves are mutually
+          exclusive: an entry specifies at most one of them.";
+      }
+      description
+        "A list of IP protocols to be matched for incoming packets. An OR
+        match should be performed, such that a packet must match one of the
+        protocols defined in this list. Each element is expressed either as
+        its IP protocol number, or by a defined identity, as for the
+        'protocol' leaf. If the field is left empty then any protocol
+        matches unless the 'protocol' leaf is specified. It is not valid
+        to specify both 'protocol' and 'protocol-set' in the same entry.";
+    }
+
     leaf hop-limit {
       type uint8 {
         range 0..255;
@@ -416,8 +447,11 @@ module openconfig-packet-match {
 
     leaf source-flow-label {
       type oc-inet:ipv6-flow-label;
+      status deprecated;
       description
-        "Source IPv6 Flow label.";
+        "Deprecated: use flow-label instead.  The IPv6 header contains a
+        single flow-label field; there is no distinct source or
+        destination flow-label.";
     }
 
     leaf destination-address {
@@ -438,8 +472,17 @@ module openconfig-packet-match {
 
     leaf destination-flow-label {
       type oc-inet:ipv6-flow-label;
+      status deprecated;
       description
-        "Destination IPv6 Flow label.";
+        "Deprecated: use flow-label instead.  The IPv6 header contains a
+        single flow-label field; there is no distinct source or
+        destination flow-label.";
+    }
+
+    leaf flow-label {
+      type oc-inet:ipv6-flow-label;
+      description
+        "IPv6 Flow label.";
     }
 
     uses ip-protocol-fields-common-config;

@@ -23,7 +23,38 @@ submodule openconfig-aft-common {
     "Submodule containing definitions of groupings that are re-used
     across multiple contexts within the AFT model.";
 
-  oc-ext:openconfig-version "3.4.0";
+  oc-ext:openconfig-version "3.9.0";
+
+  revision "2026-11-19" {
+    description
+      "Update description of nexthop encapsulation ip-ttl and dscp leaves.";
+    reference "3.9.0";
+  }
+
+  revision "2026-10-30" {
+    description
+      "Add policy-tag leaf to AFT next-hop state.";
+    reference "3.8.0";
+  }
+
+  revision "2026-10-22" {
+    description
+      "Add DSCP leaf to GRE encapsulation config.";
+    reference "3.7.0";
+  }
+
+  revision "2026-10-04" {
+    description
+      "Add in-profile-dscp and out-profile-dscp to GRE and UDP
+      encapsulation headers.";
+    reference "3.6.0";
+  }
+
+  revision "2026-09-01" {
+    description
+      "Add backup activation state for next-hop-groups.";
+    reference "3.5.0";
+  }
 
   revision "2026-03-10" {
     description
@@ -636,6 +667,16 @@ submodule openconfig-aft-common {
          specified network-instance.";
     }
 
+    leaf policy-tag {
+      type string;
+      description
+        "A tag applied to the next-hop. A policy-forwarding rule can match this
+        tag. As a result, the policy-forwarding action will be applied to all
+        next-hops with this tag. This allows the next-hops which the policy
+        applies to change dynamically with next-hop programming while the
+        policy-forwarding rule configuration may remain static.";
+    }
+
     uses aft-common-install-protocol;
   }
 
@@ -732,6 +773,36 @@ submodule openconfig-aft-common {
         "If specified, this TTL value is used on the GRE header during
         encapsulation. If unspecified, the TTL value of the inner packet is
         copied to the GRE header TTL value during encapsulation.";
+    }
+
+    leaf dscp {
+      type oc-inet:dscp;
+      description
+        "DSCP value to use for the outer IP header of the GRE-encapsulated
+         packet.";
+    }
+
+    leaf in-profile-dscp {
+      type oc-inet:dscp;
+      description
+        "DSCP value to use in the outer IP header of the GRE-encapsulated
+        packet when the packet is in-profile.  A packet is in-profile
+        unless it is out-of-profile (see out-profile-dscp); for example,
+        packets that conform to a policer (i.e., are subject to its
+        conform-action) are in-profile.  When this leaf is not set, the
+        value of the dscp leaf is used for in-profile packets.";
+    }
+
+    leaf out-profile-dscp {
+      type oc-inet:dscp;
+      description
+        "DSCP value to use in the outer IP header of the GRE-encapsulated
+        packet when the packet is out-of-profile.  A packet is
+        out-of-profile when a policer has determined it to be exceeding or
+        violating (i.e., subject to its exceed-action or violate-action)
+        and it has not been dropped, or when the system has otherwise
+        classified it as out-of-profile.  When this leaf is not set, the
+        value of the dscp leaf is used for out-of-profile packets.";
     }
   }
 
@@ -843,8 +914,37 @@ submodule openconfig-aft-common {
     leaf dscp {
       type oc-inet:dscp;
       description
-        "DSCP value to use for the UDP header of the encapsulated
+        "This leaf reflects the configured/default DSCP value that is used in
+         the outer header during packet encapsulation. When this leaf is not
+         set, the DSCP value of the inner packet is copied to the outer
+         packet's DSCP value during encapsulation. Report the fixed DSCP
+         value used in the outer header during packet encapsulation, whether
+         it is configured or supplied by a default. Leave this leaf unset
+         only when the DSCP value of the inner packet is copied to the outer
          packet.";
+    }
+
+    leaf in-profile-dscp {
+      type oc-inet:dscp;
+      description
+        "DSCP value to use in the outer IP header of the UDP-encapsulated
+         packet when the packet is in-profile.  A packet is in-profile
+         unless it is out-of-profile (see out-profile-dscp); for example,
+         packets that conform to a policer (i.e., are subject to its
+         conform-action) are in-profile.  When this leaf is not set, the
+         value of the dscp leaf is used for in-profile packets.";
+    }
+
+    leaf out-profile-dscp {
+      type oc-inet:dscp;
+      description
+        "DSCP value to use in the outer IP header of the UDP-encapsulated
+         packet when the packet is out-of-profile.  A packet is
+         out-of-profile when a policer has determined it to be exceeding or
+         violating (i.e., subject to its exceed-action or violate-action)
+         and it has not been dropped, or when the system has otherwise
+         classified it as out-of-profile.  When this leaf is not set, the
+         value of the dscp leaf is used for out-of-profile packets.";
     }
 
     leaf src-udp-port {
@@ -875,10 +975,15 @@ submodule openconfig-aft-common {
     leaf ip-ttl {
       type uint8;
       description
-        "This leaf reflects the configured/default IP TTL value that is used
-         in the outer header during packet encapsulation. When this leaf is
-         not set, the TTL value of the inner packet is copied over as the
-         outer packet's IP TTL value during encapsulation.";
+        "This leaf reflects the configured/default IP TTL / Hop Limit value
+         that is used in the outer header during packet encapsulation. When
+         this leaf is not set, the IP TTL / Hop Limit value of the inner
+         packet is copied to the outer packet's IP TTL / Hop Limit value
+         during encapsulation. Report the fixed IP TTL / Hop Limit value used
+         in the outer header during packet encapsulation, whether it is
+         configured or supplied by a default. Leave this leaf unset only
+         when the IP TTL / Hop Limit value of the inner packet is copied to
+         the outer packet.";
     }
   }
 
@@ -1080,6 +1185,50 @@ submodule openconfig-aft-common {
                 }
               }
             }
+          }
+        }
+      }
+    }
+  }
+
+  grouping aft-backup-activations-structural {
+    description
+      "Structural grouping for backup next-hop-group activation entries.";
+
+    container backup-activations {
+      config false;
+      description
+        "Surrounding container for external/software-driven backup next-hop-group activations.";
+
+      list backup-activation {
+        key "next-hop-group";
+
+        description
+          "An operational entry indicating that the backup-next-hop-group has been
+           activated for the specified next-hop-group.";
+
+        leaf next-hop-group {
+          type leafref {
+            path "../state/next-hop-group";
+          }
+
+          description
+            "Reference to the target next-hop-group whose backup next-hop-group is activated.";
+        }
+
+        container state {
+          config false;
+
+          description
+            "Operational state parameters relating to backup activation.";
+
+          leaf next-hop-group {
+            type leafref {
+              path "../../../../next-hop-groups/next-hop-group/state/id";
+            }
+
+            description
+              "The identifier of the next-hop-group for which backup is activated.";
           }
         }
       }
