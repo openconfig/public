@@ -12,6 +12,7 @@ module openconfig-if-8021x {
   import openconfig-extensions { prefix oc-ext; }
   import openconfig-interfaces { prefix oc-if; }
   import openconfig-if-ethernet { prefix oc-eth; }
+  import openconfig-system { prefix oc-sys; }
   import openconfig-vlan { prefix oc-vlan; }
   import openconfig-vlan-types { prefix oc-vlan-types; }
 
@@ -26,7 +27,20 @@ module openconfig-if-8021x {
     "Model for managing 8021X. Augments the OpenConfig models for
     wired interfaces and wireless SSIDs for configuration and state.";
 
-  oc-ext:openconfig-version "0.0.1";
+  oc-ext:openconfig-version "0.1.0";
+
+  revision "2026-12-17" {
+    description
+      "Add per-interface authentication server groups for 802.1X.";
+    reference "0.1.0";
+  }
+
+  revision "2026-10-29" {
+    description
+      "Clarify that 802.1X port authentication requires an
+      authentication server group to be bound in openconfig-dot1x.";
+    reference "0.0.2";
+  }
 
   revision "2020-01-28" {
     description
@@ -63,7 +77,36 @@ module openconfig-if-8021x {
     leaf authenticate-port {
       type boolean;
       description
-        "Enable 802.1X port control on an interface.";
+        "Enable 802.1X port control on an interface.
+
+        When set to true, at least one AAA server group must be
+        configured in this interface's authentication-server-group
+        list or at /dot1x/config/authentication-server-group
+        (openconfig-dot1x).  Without such a binding the 802.1X
+        configuration is incomplete and implementations SHOULD reject
+        it.";
+    }
+
+    leaf-list authentication-server-group {
+      type leafref {
+        path "/oc-sys:system/oc-sys:aaa/oc-sys:server-groups" +
+             "/oc-sys:server-group/oc-sys:config/oc-sys:name";
+      }
+      ordered-by user;
+      description
+        "Ordered list of AAA server groups used for 802.1X
+        authentication on this interface.  Referenced server groups
+        must be of type RADIUS.
+
+        Server groups are used in the order in which they appear in
+        the list.  The next server group is used only when no server
+        in the current server group responds; an explicit rejection
+        from a server is final and no further servers or server groups
+        are consulted.
+
+        When configured, this list overrides the device-wide list at
+        /dot1x/config/authentication-server-group (openconfig-dot1x).
+        Otherwise, the device-wide list is used.";
     }
 
     leaf host-mode {
